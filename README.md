@@ -1,0 +1,150 @@
+<p align="center">
+  <img src="public/logo.svg" width="88" alt="Later logo">
+</p>
+
+<h1 align="center">Later</h1>
+
+<p align="center">
+  Save links now, work through them later.
+</p>
+
+<p align="center">
+  <a href="https://github.com/aruntharapurath/Later/actions/workflows/build.yml"><img src="https://github.com/aruntharapurath/Later/actions/workflows/build.yml/badge.svg" alt="Build status"></a>
+</p>
+
+Later is a personal "watch later" web app. Share a reel, a video or any other link into it, say why you saved it, and pick a board. Later then treats those links as a to-do list, so they get watched instead of forgotten.
+
+It installs to the home screen on iPhone, Android and desktop, syncs between devices, and runs entirely on Firebase's free plan.
+
+<p align="center">
+  <img src="docs/media/walkthrough.gif" width="300" alt="Walkthrough: saving a shared reel to a board, opening a link, marking it done, then the calendar and weekly review">
+</p>
+
+<p align="center">
+  <a href="docs/media/walkthrough.mp4">Watch the walkthrough in higher quality (MP4, 21 seconds)</a>
+</p>
+
+## Screens
+
+| Home | Group | Board |
+| :---: | :---: | :---: |
+| <img src="docs/media/home.png" width="240" alt="Home: links waiting, a 30-day chart and the groups"> | <img src="docs/media/group.png" width="240" alt="Learn group with its AI and PC boards"> | <img src="docs/media/board.png" width="240" alt="AI board with to-do links and source filters"> |
+| What's waiting, and your groups | The boards inside a group | To do and Done, filtered by source |
+
+| Save | Done prompt | Weekly review |
+| :---: | :---: | :---: |
+| <img src="docs/media/save.png" width="240" alt="Save screen for a shared Instagram reel"> | <img src="docs/media/done-prompt.png" width="240" alt="Prompt asking whether you are done with the link you opened"> | <img src="docs/media/review.png" width="240" alt="Weekly review showing one link with Delete, Keep and Done"> |
+| Title, note and board | Asks when you come back from a link | One link at a time |
+
+| Calendar | Settings | Sign in |
+| :---: | :---: | :---: |
+| <img src="docs/media/calendar.png" width="240" alt="Month calendar with coloured dots on days with saved links"> | <img src="docs/media/settings.png" width="240" alt="Settings with the account, groups and boards"> | <img src="docs/media/sign-in.png" width="240" alt="Sign-in screen with a Google button"> |
+| What you saved, day by day | Organise boards, export data | Google sign-in |
+
+<details>
+<summary>Desktop</summary>
+<br>
+<img src="docs/media/desktop.png" alt="Home in a desktop browser, centred in one column">
+</details>
+
+The screenshots and recording use sample data.
+
+## Features
+
+- **Save from the share sheet.** Android shares straight to the installed app; iPhone uses a Shortcut. You can also paste a link by hand.
+- **Clean links.** Tracking parameters are removed, and Later tells you if you've already saved a link.
+- **Boards and groups.** Put boards such as AI and PC inside a group such as Learn, each with its own colour.
+- **To do and Done.** Tick links off, pin the important ones to the top, and undo mistakes.
+- **"Done with this?" prompt.** Opening a link never marks it done. Later asks when you come back.
+- **Weekly review.** Go through the past week's links one by one: done, keep or delete.
+- **Calendar and search.** Find links by the day you saved them, or by title and note.
+- **Works offline.** Changes sync when you're back online.
+- **Your data stays yours.** Export everything as JSON at any time.
+
+Later stores only links and your own text. It doesn't download videos, thumbnails or captions.
+
+## Install and share
+
+Open the app in a browser and sign in, then:
+
+| Device | Install | Share a link to Later |
+| --- | --- | --- |
+| iPhone | Safari → Share → **Add to Home Screen** | Set up the **Save to Later** Shortcut once. The steps are in Later's Settings. |
+| Android | Chrome → menu → **Install app** | Choose **Later** in the share sheet |
+| Desktop | Chrome or Edge → **Install app** | Press Ctrl/Cmd+V on Home with a link copied |
+
+On iPhone, the Shortcut opens Later in Safari, which keeps its own sign-in. Sign in once there as well.
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[Share sheet or paste] --> B[Later, in the browser]
+  B <--> C[(Cloud Firestore)]
+  D[Google sign-in] --> B
+  E[Firebase Hosting] --> B
+```
+
+There is no server code. The app talks to Firestore directly, and [security rules](firestore.rules) let each signed-in person read and write only their own data.
+
+| Part | Built with |
+| --- | --- |
+| App | React, TypeScript, Vite, React Router |
+| Styling | Plain CSS |
+| Install and offline | vite-plugin-pwa, Firestore's offline cache |
+| Sign-in and data | Firebase Authentication (Google), Cloud Firestore |
+| Hosting | Firebase Hosting |
+
+## Run your own copy
+
+You need Node.js 24, the [Firebase CLI](https://firebase.google.com/docs/cli) and a Firebase project on the free Spark plan.
+
+1. In the Firebase console, turn on **Google** sign-in, create a Firestore database and register a web app.
+2. Clone the repo and install the packages:
+
+   ```sh
+   git clone https://github.com/aruntharapurath/Later.git
+   cd Later
+   npm ci
+   ```
+
+3. Put your project's details in [`src/firebase.ts`](src/firebase.ts), including `HOSTING_DOMAIN` and the `firebaseapp.com` address, and your project ID in [`.firebaserc`](.firebaserc).
+4. Copy `.env.example` to `.env.local` and add your Firebase web API key.
+5. Start the app:
+
+   ```sh
+   npm run dev
+   ```
+
+6. Deploy the app and the Firestore rules:
+
+   ```sh
+   npm run build
+   firebase deploy --only hosting,firestore:rules
+   ```
+
+Two Google Cloud settings to know about:
+
+- **Sign-in from the installed app** needs `https://<project>.web.app/__/auth/handler` in the OAuth client's **Authorized redirect URIs**. Without it, Google shows `redirect_uri_mismatch`.
+- **If you restrict the API key to websites**, allow both `https://<project>.web.app/*` and `https://<project>.firebaseapp.com/*`. Add your `localhost` address too if you want to sign in while developing.
+
+A Firebase web API key isn't a secret, because it ships inside the built app. The security rules are what protect the data.
+
+### Builds on GitHub
+
+Every push to `main` is type-checked and built by [GitHub Actions](.github/workflows/build.yml), using a repository secret named `VITE_FIREBASE_API_KEY`. It doesn't deploy.
+
+## Project layout
+
+```text
+src/
+  pages/        One file per screen
+  components/   Cards, sheets, pickers and the tab bar
+  data/         Sign-in and the Firestore store
+  lib/          Links, dates, stats, groups and colours
+docs/
+  SPEC.md       The original build spec
+  media/        Screenshots and the walkthrough
+```
+
+The reasoning behind the design is in the [build spec](docs/SPEC.md). Board groups, pinning and the weekly review were added after it was written.
