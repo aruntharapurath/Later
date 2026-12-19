@@ -6,7 +6,7 @@ import { rememberOpened } from '../lib/lastOpened'
 import { shortUrl, youtubeAppUrl } from '../lib/links'
 import { SOURCE_LABEL, type Board, type Item } from '../lib/types'
 import { useLongPress } from '../lib/useLongPress'
-import { IconArrow, IconCheck } from './Icons'
+import { IconArrow, IconCheck, IconPin } from './Icons'
 import ItemSheet from './ItemSheet'
 import SourceIcon from './SourceIcon'
 
@@ -78,6 +78,12 @@ export default function ItemCard({ item, board }: { item: Item; board?: Board })
               {SOURCE_LABEL[item.source]} · {formatDayMonth(item.createdAt)}
             </span>
             {item.opened && !item.done && <span className="label-lime">Opened</span>}
+            {item.pinned && !item.done && (
+              <span className="label-pin">
+                <IconPin size={11} />
+                Pinned
+              </span>
+            )}
           </p>
           <h3 className="item-title">{title}</h3>
           {item.note && <p className="item-note">{item.note}</p>}

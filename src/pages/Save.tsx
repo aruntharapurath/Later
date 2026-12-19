@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { IconCheck, IconClose, IconPlus } from '../components/Icons'
+import ColorPicker from '../components/ColorPicker'
 import SourceIcon from '../components/SourceIcon'
+import { isLightColor } from '../lib/color'
 import { getLastBoardId, setLastBoardId, useStore } from '../data/store'
 import { formatDayMonth } from '../lib/dates'
 import { cleanSharedTitle, detectSource, extractUrl, linkKey, normalizeUrl, shortUrl } from '../lib/links'
@@ -33,6 +35,9 @@ export default function Save() {
   const [boardId, setBoardId] = useState<string>(params.get('board') ?? getLastBoardId() ?? '')
   const [newOpen, setNewOpen] = useState(false)
   const [newName, setNewName] = useState('')
+  // null = the automatic default (next unused palette colour); set once you pick one.
+  const [newColor, setNewColor] = useState<string | null>(null)
+  const [colorOpen, setColorOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState<{ board: Board; title: string } | null>(null)
   // A shared link shows as a compact card; "Change" turns it back into a field.
@@ -70,8 +75,10 @@ export default function Save() {
     const name = newName.trim()
     if (!name) return setError('Give the new board a name.')
     if (boardNameTaken(name)) return setError(`You already have a board called “${name}”.`)
-    setBoardId(createBoard(name, nextBoardColor()))
+    setBoardId(createBoard(name, newColor ?? nextBoardColor()))
     setNewName('')
+    setNewColor(null)
+    setColorOpen(false)
     setNewOpen(false)
     setError(null)
   }
@@ -216,9 +223,23 @@ export default function Save() {
             )}
           </div>
           {showNewBoard && (
+            <div className="new-board">
             <div className="input-row">
+              <button
+                type="button"
+                className="color-dot-btn knob"
+                aria-label={colorOpen ? 'Hide colours' : 'Change the new board’s colour'}
+                aria-expanded={colorOpen}
+                onClick={() => setColorOpen((o) => !o)}
+              >
+                <span
+                  className={isLightColor(newColor ?? nextBoardColor()) ? 'board-dot big-dot outlined' : 'board-dot big-dot'}
+                  style={{ background: newColor ?? nextBoardColor() }}
+                />
+              </button>
               <input
                 className="input well"
+                aria-label="New board name"
                 placeholder="New board name"
                 value={newName}
                 maxLength={40}
@@ -233,9 +254,11 @@ export default function Save() {
                   }
                 }}
               />
-              <button type="button" className="btn knob" onClick={createInline}>
+              <button type="button" className="btn ink" onClick={createInline}>
                 Create
               </button>
+            </div>
+            {colorOpen && <ColorPicker value={newColor ?? nextBoardColor()} onChange={setNewColor} />}
             </div>
           )}
         </div>

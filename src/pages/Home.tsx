@@ -146,7 +146,7 @@ export default function Home() {
               </div>
             </div>
             <SavedStrip items={items} />
-            <Link to="/calendar" className="btn ink review-btn">
+            <Link to="/review" className="btn ink review-btn">
               Start weekly review
               <span className="lime-circle" aria-hidden="true">
                 <IconArrow size={18} />

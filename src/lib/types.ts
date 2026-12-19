@@ -19,6 +19,9 @@ export interface Item {
   doneAt: Date | null
   opened: boolean
   lastOpenedAt: Date | null
+  /** Pinned links sit at the top of their board's To do list. */
+  pinned: boolean
+  pinnedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
 }

@@ -6,6 +6,7 @@ import EmptyState from '../components/EmptyState'
 import { IconBack, IconMore } from '../components/Icons'
 import ItemCard from '../components/ItemCard'
 import { useStore } from '../data/store'
+import { sortForBoard } from '../lib/stats'
 import type { Source } from '../lib/types'
 
 type Filter = 'all' | Source
@@ -53,8 +54,11 @@ export default function BoardPage() {
   const boardItems = items.filter((i) => i.boardId === board.id)
   const doneCount = boardItems.filter((i) => i.done).length
   const inTab = boardItems.filter((i) => i.done === (tab === 'done'))
-  const visible = inTab.filter((i) => filter === 'all' || i.source === filter)
-  if (tab === 'done') visible.sort((a, b) => (b.doneAt?.getTime() ?? 0) - (a.doneAt?.getTime() ?? 0))
+  const filtered = inTab.filter((i) => filter === 'all' || i.source === filter)
+  const visible =
+    tab === 'done'
+      ? filtered.sort((a, b) => (b.doneAt?.getTime() ?? 0) - (a.doneAt?.getTime() ?? 0))
+      : sortForBoard(filtered)
 
   const openSheet = (kind: SheetKind) => {
     setMenuOpen(false)

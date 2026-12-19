@@ -22,6 +22,7 @@ export function buildExport(boards: Board[], items: Item[]): string {
         doneAt: iso(i.doneAt),
         opened: i.opened,
         lastOpenedAt: iso(i.lastOpenedAt),
+        pinned: i.pinned,
         createdAt: iso(i.createdAt),
         updatedAt: iso(i.updatedAt),
       })),

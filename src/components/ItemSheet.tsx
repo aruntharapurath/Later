@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useStore } from '../data/store'
 import { shortUrl } from '../lib/links'
 import type { Item } from '../lib/types'
-import { IconTrash } from './Icons'
+import { IconPin, IconTrash } from './Icons'
 import Sheet from './Sheet'
 
 /** Edit a link's title and note, move it to another board, or delete it. */
@@ -25,6 +25,16 @@ export default function ItemSheet({ item, onClose }: { item: Item; onClose: () =
     onClose()
   }
 
+  // Pinning applies straight away (like ticking), with its own undo.
+  const togglePin = () => {
+    onClose()
+    updateItem(item.id, { pinned: !item.pinned })
+    showToast(item.pinned ? 'Unpinned' : 'Pinned to top', {
+      label: 'Undo',
+      run: () => updateItem(item.id, { pinned: item.pinned }),
+    })
+  }
+
   const remove = () => {
     onClose()
     deleteItem(item.id)
@@ -34,7 +44,14 @@ export default function ItemSheet({ item, onClose }: { item: Item; onClose: () =
   return (
     <Sheet title="Edit link" onClose={onClose}>
       <form className="form" onSubmit={save}>
-        <p className="muted small sheet-url">{shortUrl(item.url)}</p>
+        <div className="sheet-url-row">
+          <p className="muted small sheet-url">{shortUrl(item.url)}</p>
+          {!item.done && (
+            <button type="button" className={item.pinned ? 'chip chip-sm ink' : 'chip chip-sm knob'} aria-pressed={item.pinned} onClick={togglePin}>
+              <IconPin size={15} /> {item.pinned ? 'Pinned' : 'Pin to top'}
+            </button>
+          )}
+        </div>
         <label className="field">
           <span className="field-label">Title</span>
           <input

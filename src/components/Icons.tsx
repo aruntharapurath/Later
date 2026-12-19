@@ -23,6 +23,7 @@ type P = { size?: number }
 
 export const IconPlus = ({ size }: P) => <Icon size={size}><path d="M12 5v14M5 12h14" /></Icon>
 export const IconBack = ({ size }: P) => <Icon size={size}><path d="M15 18l-6-6 6-6" /></Icon>
+export const IconNext = ({ size }: P) => <Icon size={size}><path d="M5 12h13M13 6l6 6-6 6" /></Icon>
 export const IconArrow = ({ size }: P) => <Icon size={size}><path d="M7 17L17 7M8 7h9v9" /></Icon>
 export const IconCheck = ({ size }: P) => <Icon size={size}><path d="M5 12.5l4.5 4.5L19 7" /></Icon>
 export const IconHome = ({ size }: P) => (
@@ -73,6 +74,12 @@ export const IconDown = ({ size }: P) => <Icon size={size}><path d="M6 9l6 6 6-6
 export const IconEdit = ({ size }: P) => <Icon size={size}><path d="M4 20h4L19 9l-4-4L4 16z" /></Icon>
 export const IconTrash = ({ size }: P) => (
   <Icon size={size}><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></Icon>
+)
+export const IconPin = ({ size }: P) => (
+  <Icon size={size}>
+    <path d="M9 4h6l-1 6 3 3H7l3-3z" />
+    <path d="M12 16v5" />
+  </Icon>
 )
 export const IconMore = ({ size }: P) => (
   <Icon size={size}>

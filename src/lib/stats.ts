@@ -45,6 +45,16 @@ export function savedPerDay(items: Item[], days = 30, now = new Date()): Array<{
   })
 }
 
+/** Board "To do" order: pinned first (most recently pinned on top), then newest saved. */
+export function sortForBoard(items: Item[]): Item[] {
+  const time = (d: Date | null) => d?.getTime() ?? 0
+  return [...items].sort((a, b) => {
+    if (a.pinned !== b.pinned) return a.pinned ? -1 : 1
+    if (a.pinned) return time(b.pinnedAt) - time(a.pinnedAt)
+    return time(b.createdAt) - time(a.createdAt)
+  })
+}
+
 /** Items whose title (or link, when untitled) and note contain every word of the query. */
 export function searchItems(items: Item[], query: string, titleOf: (item: Item) => string): Item[] {
   const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean)

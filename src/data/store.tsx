@@ -49,7 +49,7 @@ interface Store {
   addItem: (item: NewItem) => string
   /** Pass doneAt to restore an earlier "done" time (undo). */
   setDone: (id: string, done: boolean, doneAt?: Date | null) => void
-  updateItem: (id: string, patch: { title?: string; note?: string; boardId?: string }) => void
+  updateItem: (id: string, patch: { title?: string; note?: string; boardId?: string; pinned?: boolean }) => void
   deleteItem: (id: string) => void
   /** Writes a deleted item back exactly as it was (undo). */
   restoreItem: (item: Item) => void
@@ -98,6 +98,8 @@ function toItem(id: string, d: DocumentData): Item {
     doneAt: toDate(d.doneAt),
     opened: d.opened === true,
     lastOpenedAt: toDate(d.lastOpenedAt),
+    pinned: d.pinned === true,
+    pinnedAt: toDate(d.pinnedAt),
     createdAt: toDate(d.createdAt),
     updatedAt: toDate(d.updatedAt),
   }
@@ -251,6 +253,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           doneAt: null,
           opened: false,
           lastOpenedAt: null,
+          pinned: false,
+          pinnedAt: null,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         }).catch(reportWriteError)
@@ -268,6 +272,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (patch.title !== undefined) data.title = patch.title.trim()
         if (patch.note !== undefined) data.note = patch.note.trim()
         if (patch.boardId !== undefined) data.boardId = patch.boardId
+        if (patch.pinned !== undefined) {
+          data.pinned = patch.pinned
+          data.pinnedAt = patch.pinned ? serverTimestamp() : null
+        }
         updateDoc(doc(itemsCol(), id), data).catch(reportWriteError)
       },
       deleteItem: (id) => {
@@ -285,6 +293,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           doneAt: ts(item.doneAt),
           opened: item.opened,
           lastOpenedAt: ts(item.lastOpenedAt),
+          pinned: item.pinned,
+          pinnedAt: ts(item.pinnedAt),
           createdAt: ts(item.createdAt) ?? serverTimestamp(),
           updatedAt: serverTimestamp(),
         }).catch(reportWriteError)

@@ -7,6 +7,7 @@ import BoardPage from './pages/Board'
 import CalendarPage from './pages/Calendar'
 import Home from './pages/Home'
 import Save from './pages/Save'
+import Review from './pages/Review'
 import Settings from './pages/Settings'
 import SignIn from './pages/SignIn'
 
@@ -37,6 +38,7 @@ export default function App() {
         <Route path="/calendar" element={<CalendarPage />} />
         <Route path="/save" element={<Save />} />
         <Route path="/settings" element={<Settings />} />
+        <Route path="/review" element={<Review />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <div className="bottom-stack">
