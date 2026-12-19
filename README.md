@@ -69,7 +69,7 @@ Open the app in a browser and sign in, then:
 
 | Device | Install | Share a link to Later |
 | --- | --- | --- |
-| iPhone | Safari → Share → **Add to Home Screen** | Set up the **Save to Later** Shortcut once. The steps are in Later's Settings. |
+| iPhone | Safari → Share → **Add to Home Screen** | Set up the **Save To Later** Shortcut once: [step-by-step guide (PDF)](docs/iphone-shortcut-guide.pdf) |
 | Android | Chrome → menu → **Install app** | Choose **Later** in the share sheet |
 | Desktop | Chrome or Edge → **Install app** | Press Ctrl/Cmd+V on Home with a link copied |
 
@@ -144,6 +144,7 @@ src/
   lib/          Links, dates, stats, groups and colours
 docs/
   SPEC.md       The original build spec
+  iphone-shortcut-guide.pdf   How to set up sharing on iPhone
   media/        Screenshots and the walkthrough
 ```
 
