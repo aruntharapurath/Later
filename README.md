@@ -12,16 +12,16 @@
   <a href="https://github.com/aruntharapurath/Later/actions/workflows/build.yml"><img src="https://github.com/aruntharapurath/Later/actions/workflows/build.yml/badge.svg" alt="Build status"></a>
 </p>
 
-Later is a personal "watch later" web app. Share a reel, a video or any other link into it, say why you saved it, and pick a board. Later then treats those links as a to-do list, so they get watched instead of forgotten.
+Later is a personal "watch later" web app. Share a reel, a video or any other link into it, say why you saved it, and pick a board. Each board is either a to-do list you work through or a collection you come back to, and tags keep a big board easy to browse.
 
 It installs to the home screen on iPhone, Android and desktop, syncs between devices, and runs entirely on Firebase's free plan.
 
 <p align="center">
-  <img src="docs/media/walkthrough.gif" width="300" alt="Walkthrough: saving a shared reel to a board, opening a link, marking it done, then the calendar and weekly review">
+  <img src="docs/media/walkthrough.gif" width="300" alt="Walkthrough: saving a shared reel with a suggested tag, browsing a collection by tag, marking a link done, then the calendar and weekly review">
 </p>
 
 <p align="center">
-  <a href="docs/media/walkthrough.mp4">Watch the walkthrough in higher quality (MP4, 21 seconds)</a>
+  <a href="docs/media/walkthrough.mp4">Watch the walkthrough in higher quality (MP4, 29 seconds)</a>
 </p>
 
 ## Screens
@@ -31,10 +31,15 @@ It installs to the home screen on iPhone, Android and desktop, syncs between dev
 | <img src="docs/media/home.png" width="240" alt="Home: links waiting, a 30-day chart and the groups"> | <img src="docs/media/group.png" width="240" alt="Learn group with its AI and PC boards"> | <img src="docs/media/board.png" width="240" alt="AI board with to-do links and source filters"> |
 | What's waiting, and your groups | The boards inside a group | To do and Done, filtered by source |
 
+| Collection | Group by tag | Board type |
+| :---: | :---: | :---: |
+| <img src="docs/media/collection.png" width="240" alt="Mobility collection with tag chips for Hips, Lower body and Back, and no checkboxes"> | <img src="docs/media/group-by-tag.png" width="240" alt="Mobility collection split into sections that open and close, one per tag"> | <img src="docs/media/board-type.png" width="240" alt="New board form with a choice of To-do list or Collection"> |
+| Links to keep, filtered by tag | The same board in sections | To-do list or collection |
+
 | Save | Done prompt | Weekly review |
 | :---: | :---: | :---: |
-| <img src="docs/media/save.png" width="240" alt="Save screen for a shared Instagram reel"> | <img src="docs/media/done-prompt.png" width="240" alt="Prompt asking whether you are done with the link you opened"> | <img src="docs/media/review.png" width="240" alt="Weekly review showing one link with Delete, Keep and Done"> |
-| Title, note and board | Asks when you come back from a link | One link at a time |
+| <img src="docs/media/save.png" width="240" alt="Save screen with the Mobility board chosen and the Hips tag suggested from the title"> | <img src="docs/media/done-prompt.png" width="240" alt="Prompt asking whether you are done with the link you opened"> | <img src="docs/media/review.png" width="240" alt="Weekly review showing one link with Delete, Keep and Done"> |
+| Board, and tags suggested from the title | Asks when you come back from a link | One link at a time |
 
 | Calendar | Settings | Sign in |
 | :---: | :---: | :---: |
@@ -52,12 +57,15 @@ The screenshots and recording use sample data.
 ## Features
 
 - **Save from the share sheet.** Android shares straight to the installed app; iPhone uses a Shortcut. You can also paste a link by hand.
+- **Any web link.** Instagram, YouTube and Shorts each have a filter. Articles, online PDFs and everything else are under Others.
 - **Clean links.** Tracking parameters are removed, and Later tells you if you've already saved a link.
 - **Boards and groups.** Put boards such as AI and PC inside a group such as Learn, each with its own colour.
-- **To do and Done.** Tick links off, pin the important ones to the top, and undo mistakes.
-- **"Done with this?" prompt.** Opening a link never marks it done. Later asks when you come back.
-- **Weekly review.** Go through the past week's links one by one: done, keep or delete.
-- **Calendar and search.** Find links by the day you saved them, or by title and note.
+- **To-do lists and collections.** Choose per board. To-do lists have To do and Done; collections have nothing to tick off. You can switch at any time.
+- **Tags.** Split a board into areas such as Hips and Back, then filter by tag or group the board into sections. Later suggests a tag when its name is in the title.
+- **Pin and undo.** Keep important links at the top, and undo mistakes.
+- **"Done with this?" prompt.** Opening a link never marks it done. On a to-do list, Later asks when you come back.
+- **Weekly review.** Go through the past week's to-do links one by one: done, keep or delete.
+- **Calendar and search.** Find links by the day you saved them, or by title, note and tag.
 - **Works offline.** Changes sync when you're back online.
 - **Your data stays yours.** Export everything as JSON at any time.
 
@@ -141,11 +149,11 @@ src/
   pages/        One file per screen
   components/   Cards, sheets, pickers and the tab bar
   data/         Sign-in and the Firestore store
-  lib/          Links, dates, stats, groups and colours
+  lib/          Links, dates, stats, groups, tags and colours
 docs/
-  SPEC.md       The original build spec
+  SPEC.md       The build spec
   iphone-shortcut-guide.pdf   How to set up sharing on iPhone
   media/        Screenshots and the walkthrough
 ```
 
-The reasoning behind the design is in the [build spec](docs/SPEC.md). Board groups, pinning and the weekly review were added after it was written.
+The reasoning behind the design is in the [build spec](docs/SPEC.md). Board groups, pinning and the weekly review were added later and aren't covered in detail.
