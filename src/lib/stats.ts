@@ -59,12 +59,12 @@ export function sortForBoard(items: Item[]): Item[] {
   })
 }
 
-/** Items whose title (or link, when untitled) and note contain every word of the query. */
-export function searchItems(items: Item[], query: string, titleOf: (item: Item) => string): Item[] {
+/** Items whose title (or link, when untitled), note and tags contain every word of the query. */
+export function searchItems(items: Item[], query: string, titleOf: (item: Item) => string, tagText: (item: Item) => string): Item[] {
   const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean)
   if (!words.length) return []
   return items.filter((item) => {
-    const haystack = `${titleOf(item)} ${item.note}`.toLocaleLowerCase()
+    const haystack = `${titleOf(item)} ${item.note} ${tagText(item)}`.toLocaleLowerCase()
     return words.every((w) => haystack.includes(w))
   })
 }

@@ -14,6 +14,7 @@ import { useOnline } from '../lib/device'
 import { extractUrl, normalizeUrl, shortUrl } from '../lib/links'
 import { groupStats } from '../lib/groups'
 import { savedPerDay, searchItems } from '../lib/stats'
+import { tagsOf } from '../lib/tags'
 import type { Item } from '../lib/types'
 
 const dateLabel = () =>
@@ -61,7 +62,10 @@ export default function Home() {
   const weekStart = startOfWeek()
   const doneThisWeek = tracked.filter((i) => i.done && i.doneAt && i.doneAt >= weekStart).length
   const boardById = useMemo(() => new Map(boards.map((b) => [b.id, b])), [boards])
-  const results = useMemo(() => searchItems(items, query, titleOf), [items, query])
+  const results = useMemo(
+    () => searchItems(items, query, titleOf, (i) => tagsOf(i, boardById.get(i.boardId)).map((t) => t.name).join(' ')),
+    [items, query, boardById],
+  )
   const searching = searchOpen && query.trim() !== ''
   const groupIds = new Set(groups.map((g) => g.id))
   const otherBoards = boards.filter((b) => !b.groupId || !groupIds.has(b.groupId))
@@ -119,8 +123,8 @@ export default function Home() {
         <input
           className="input well"
           type="search"
-          placeholder="Search titles and notes"
-          aria-label="Search titles and notes"
+          placeholder="Search titles, notes and tags"
+          aria-label="Search titles, notes and tags"
           value={query}
           autoFocus
           onChange={(e) => setQuery(e.target.value)}

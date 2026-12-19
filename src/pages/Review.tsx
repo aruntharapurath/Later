@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import EmptyState from '../components/EmptyState'
 import { IconArrow, IconCheck, IconClose, IconNext, IconPin, IconTrash } from '../components/Icons'
 import SourceIcon from '../components/SourceIcon'
+import TagLabels from '../components/TagLabels'
 import { useStore } from '../data/store'
 import { trackedItems } from '../lib/boards'
 import { addDays, formatDayMonth, startOfDay } from '../lib/dates'
@@ -140,6 +141,7 @@ export default function Review() {
             </p>
             <h2 className="review-title">{current.title || shortUrl(current.url)}</h2>
             {current.note && <p className="item-note">{current.note}</p>}
+            <TagLabels item={current} board={board} />
             <div className="review-card-actions">
               <a
                 className="btn ink review-open"

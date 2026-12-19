@@ -5,12 +5,14 @@ import BoardKindPicker from '../components/BoardKindPicker'
 import ColorPicker from '../components/ColorPicker'
 import { BoardPicker, GroupChoicePicker, useResolveGroup, type GroupChoice } from '../components/GroupPickers'
 import SourceIcon from '../components/SourceIcon'
+import TagPicker from '../components/TagPicker'
 import { isCollection } from '../lib/boards'
 import { isLightColor } from '../lib/color'
 import { getLastBoardId, setLastBoardId, useStore } from '../data/store'
 import { formatDayMonth } from '../lib/dates'
 import { groupOf } from '../lib/groups'
 import { cleanSharedTitle, detectSource, extractUrl, linkKey, normalizeUrl, shortUrl } from '../lib/links'
+import { suggestTags, tagKey } from '../lib/tags'
 import { isStandalone } from '../lib/standalone'
 import { SOURCE_LABEL, type Board, type BoardKind } from '../lib/types'
 
@@ -38,6 +40,8 @@ export default function Save() {
   const [title, setTitle] = useState(shared.title)
   const [note, setNote] = useState('')
   const [boardId, setBoardId] = useState<string>(params.get('board') ?? getLastBoardId() ?? '')
+  // Tags you switched on or off yourself, by name; anything else follows the title.
+  const [tagChoice, setTagChoice] = useState<Record<string, boolean>>({})
   const [newOpen, setNewOpen] = useState(false)
   const [newName, setNewName] = useState('')
   // null = the automatic default (next unused palette colour); set once you pick one.
@@ -59,6 +63,9 @@ export default function Save() {
   const board = boards.find((b) => b.id === boardId)
   const group = groupOf(board, groups)
   const destination = board ? (group ? `${group.name} › ${board.name}` : board.name) : ''
+  const suggested = suggestTags(title, board?.tags ?? []).filter((t) => !(tagKey(t.name) in tagChoice)).map((t) => t.id)
+  const tagIds = (board?.tags ?? []).filter((t) => tagChoice[tagKey(t.name)] ?? suggested.includes(t.id)).map((t) => t.id)
+  const chooseTag = (name: string, on: boolean) => setTagChoice((c) => ({ ...c, [tagKey(name)]: on }))
   const normalized = normalizeUrl(link)
   const source = normalized ? detectSource(normalized) : null
   const showNewBoard = newOpen || (dataReady && boards.length === 0)
@@ -111,7 +118,7 @@ export default function Save() {
     e.preventDefault()
     if (!normalized) return setError('Enter a valid link.')
     if (!board) return setError('Choose or create a board.')
-    addItem({ url: normalized, source: detectSource(normalized), title, note, boardId: board.id })
+    addItem({ url: normalized, source: detectSource(normalized), title, note, boardId: board.id, tagIds })
     setLastBoardId(board.id)
 
     // Opened from the iPhone Shortcut or the bookmarklet (a browser tab, not the app):
@@ -299,6 +306,17 @@ export default function Save() {
             </div>
           )}
         </div>
+
+        {board && !showNewBoard && (
+          <TagPicker
+            key={board.id}
+            board={board}
+            selected={tagIds}
+            suggested={suggested}
+            onToggle={chooseTag}
+            onCreated={(name) => chooseTag(name, true)}
+          />
+        )}
 
         {error && <p className="form-error">{error}</p>}
 

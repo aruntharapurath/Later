@@ -1,4 +1,5 @@
 import { dayKey } from './dates'
+import { tagsOf } from './tags'
 import type { Board, Group, Item } from './types'
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null)
@@ -15,6 +16,7 @@ export function buildExport(boards: Board[], items: Item[], groups: Group[] = []
         name: b.name,
         color: b.color,
         kind: b.kind,
+        tags: b.tags,
         order: b.order,
         groupId: b.groupId,
         group: groups.find((g) => g.id === b.groupId)?.name ?? null,
@@ -28,6 +30,8 @@ export function buildExport(boards: Board[], items: Item[], groups: Group[] = []
         note: i.note,
         boardId: i.boardId,
         board: boards.find((b) => b.id === i.boardId)?.name ?? null,
+        tagIds: i.tagIds,
+        tags: tagsOf(i, boards.find((b) => b.id === i.boardId)).map((t) => t.name),
         done: i.done,
         doneAt: iso(i.doneAt),
         opened: i.opened,

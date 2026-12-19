@@ -280,7 +280,7 @@ Tags split a growing board into areas, such as Hips, Lower body and Back on Mobi
 - A row of tag chips: All, then the board’s tags with their link counts, most used first, then “+” to add one. One chip is active at a time. Counts follow the current To do / Done view and source filter.
 - The chip row appears once the board has a tag. Until then the board looks as it does now, and the options menu has “Add tags”.
 - With tags, the source filter (Instagram, YouTube, Shorts, Others) moves into one small button, so there is only one row of chips.
-- **Group by tag** switch: collapsible sections, one per tag with its count, then “No tag”. A link with two tags appears in both sections and is still one link. The switch and the open sections are remembered per board on this device.
+- **Group by tag** switch: collapsible sections, one per tag with its count, then “No tag”. Empty sections are hidden, and the sections replace the chip row. The first section starts open. A link with two tags appears in both sections and is still one link. The switch and the open sections are remembered per board on this device.
 - Cards show their tags as small labels. All tags use the board’s colour; tags have no colour of their own.
 
 **Adding tags to links**
@@ -318,7 +318,7 @@ Phases 1–6 are built. Added since, outside the phases: a board colour picker, 
 
 7. **Board types.** (Built.) To-do list or Collection for each board, and every count that depends on it. See “Board types”.
    - Check: switch Mobility to a collection. Its checkboxes go, “Waiting for you” drops by its to-do count and the weekly review skips it. Switch it back and anything done is still done.
-8. **Tags.** Tag chips, Group by tag, tags when saving and editing, and managing tags. See “Tags”.
+8. **Tags.** (Built.) Tag chips, Group by tag, tags when saving and editing, and managing tags. See “Tags”.
    - Check: add Hips to Mobility and tag both hip reels; the chip shows only those two; a new link titled “Hip stretch” has Hips preselected; deleting the tag keeps the links.
 
 ## Setup and working with Claude Code

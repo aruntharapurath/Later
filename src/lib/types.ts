@@ -7,6 +7,12 @@ export const BOARD_KINDS: Record<BoardKind, { label: string; hint: string }> = {
   collection: { label: 'Collection', hint: 'Keep links to come back to. Nothing to tick off.' },
 }
 
+/** Splits a board into areas (Hips, Back). Belongs to one board. */
+export interface Tag {
+  id: string
+  name: string
+}
+
 export interface Board {
   id: string
   name: string
@@ -15,6 +21,7 @@ export interface Board {
   /** The group this board sits in, or null for "Other boards". */
   groupId: string | null
   kind: BoardKind
+  tags: Tag[]
   createdAt: Date | null
 }
 
@@ -51,6 +58,8 @@ export interface Item {
   title: string
   note: string
   boardId: string
+  /** Ids from the board's tags. */
+  tagIds: string[]
   done: boolean
   doneAt: Date | null
   opened: boolean

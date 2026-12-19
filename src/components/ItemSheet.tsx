@@ -2,10 +2,12 @@ import { useState, type FormEvent } from 'react'
 import { useStore } from '../data/store'
 import { isCollection } from '../lib/boards'
 import { shortUrl } from '../lib/links'
+import { tagKey, tagsOf } from '../lib/tags'
 import type { Item } from '../lib/types'
 import { BoardPicker } from './GroupPickers'
 import { IconPin, IconTrash } from './Icons'
 import Sheet from './Sheet'
+import TagPicker from './TagPicker'
 
 /** Edit a link's title and note, move it to another board, or delete it. */
 export default function ItemSheet({ item, onClose }: { item: Item; onClose: () => void }) {
@@ -13,17 +15,23 @@ export default function ItemSheet({ item, onClose }: { item: Item; onClose: () =
   const [title, setTitle] = useState(item.title)
   const [note, setNote] = useState(item.note)
   const [boardId, setBoardId] = useState(item.boardId)
+  const board = boards.find((b) => b.id === boardId)
+  // Picked by name, so tags carry over to a board that has the same ones.
+  const [picked, setPicked] = useState(() => tagsOf(item, board).map((t) => tagKey(t.name)))
+  const tagIds = (board?.tags ?? []).filter((t) => picked.includes(tagKey(t.name))).map((t) => t.id)
+  const toggleTag = (name: string, on: boolean) =>
+    setPicked((p) => (on ? [...p, tagKey(name)] : p.filter((k) => k !== tagKey(name))))
 
   const canPin = !item.done || isCollection(boards.find((b) => b.id === item.boardId))
 
   const save = (e: FormEvent) => {
     e.preventDefault()
-    updateItem(item.id, { title, note, boardId })
+    updateItem(item.id, { title, note, boardId, tagIds })
     if (boardId !== item.boardId) {
       const target = boards.find((b) => b.id === boardId)
       showToast(`Moved to ${target?.name ?? 'board'}`, {
         label: 'Undo',
-        run: () => updateItem(item.id, { boardId: item.boardId }),
+        run: () => updateItem(item.id, { boardId: item.boardId, tagIds: item.tagIds }),
       })
     }
     onClose()
@@ -76,6 +84,7 @@ export default function ItemSheet({ item, onClose }: { item: Item; onClose: () =
           <span className="field-label">Board</span>
           <BoardPicker boards={boards} groups={groups} value={boardId} onChange={setBoardId} />
         </div>
+        {board && <TagPicker key={board.id} board={board} selected={tagIds} onToggle={toggleTag} onCreated={(name) => toggleTag(name, true)} />}
         <div className="sheet-actions sheet-actions-split">
           <button type="button" className="btn btn-danger-soft" onClick={remove}>
             <IconTrash size={18} /> Delete

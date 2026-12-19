@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { getRedirectResult, onAuthStateChanged, signOut as firebaseSignOut, type User } from 'firebase/auth'
 import {
+  arrayRemove,
+  arrayUnion,
   collection,
   deleteDoc,
   doc,
@@ -16,6 +18,7 @@ import {
 } from 'firebase/firestore'
 import { auth, db } from '../firebase'
 import { authErrorMessage } from './auth'
+import { moveTagIds } from '../lib/tags'
 import {
   BOARD_COLORS,
   GROUP_COLOR_KEYS,
@@ -27,6 +30,7 @@ import {
   type GroupIconKey,
   type Item,
   type Source,
+  type Tag,
 } from '../lib/types'
 
 type Status = 'loading' | 'signedOut' | 'signedIn'
@@ -37,6 +41,7 @@ export interface NewItem {
   title: string
   note: string
   boardId: string
+  tagIds: string[]
 }
 
 interface Store {
@@ -58,6 +63,10 @@ interface Store {
   /** Saves the board order shown in Settings (ids top to bottom). */
   reorderBoards: (orderedIds: string[]) => void
   deleteBoard: (id: string, moveTo: string | null) => void
+  addTag: (boardId: string, name: string) => void
+  renameTag: (boardId: string, tagId: string, name: string) => void
+  /** Removes the tag from its board and links. Never deletes a link. */
+  deleteTag: (boardId: string, tagId: string) => void
   groupNameTaken: (name: string, exceptId?: string) => boolean
   nextGroupColor: () => GroupColorKey
   createGroup: (name: string, color: GroupColorKey, icon: GroupIconKey | null) => string
@@ -68,7 +77,7 @@ interface Store {
   addItem: (item: NewItem) => string
   /** Pass doneAt to restore an earlier "done" time (undo). */
   setDone: (id: string, done: boolean, doneAt?: Date | null) => void
-  updateItem: (id: string, patch: { title?: string; note?: string; boardId?: string; pinned?: boolean }) => void
+  updateItem: (id: string, patch: { title?: string; note?: string; boardId?: string; tagIds?: string[]; pinned?: boolean }) => void
   deleteItem: (id: string) => void
   /** Writes a deleted item back exactly as it was (undo). */
   restoreItem: (item: Item) => void
@@ -95,6 +104,11 @@ export const setLastBoardId = (id: string) => localStorage.setItem(LAST_BOARD_KE
 
 const toDate = (value: unknown): Date | null => (value instanceof Timestamp ? value.toDate() : null)
 
+const toTags = (value: unknown): Tag[] =>
+  Array.isArray(value)
+    ? value.filter((t) => typeof t?.id === 'string' && typeof t?.name === 'string').map((t) => ({ id: t.id, name: t.name }))
+    : []
+
 function toBoard(id: string, d: DocumentData): Board {
   return {
     id,
@@ -104,6 +118,7 @@ function toBoard(id: string, d: DocumentData): Board {
     groupId: typeof d.groupId === 'string' && d.groupId ? d.groupId : null,
     // Boards made before types existed have no kind: they are to-do lists.
     kind: d.kind === 'collection' ? 'collection' : 'todo',
+    tags: toTags(d.tags),
     createdAt: toDate(d.createdAt),
   }
 }
@@ -128,6 +143,7 @@ function toItem(id: string, d: DocumentData): Item {
     title: String(d.title ?? ''),
     note: String(d.note ?? ''),
     boardId: String(d.boardId ?? ''),
+    tagIds: Array.isArray(d.tagIds) ? d.tagIds.filter((t) => typeof t === 'string') : [],
     done: d.done === true,
     doneAt: toDate(d.doneAt),
     opened: d.opened === true,
@@ -234,6 +250,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const itemsCol = () => collection(db, 'users', requireUid(), 'items')
     const groupsCol = () => collection(db, 'users', requireUid(), 'groups')
     const nextOrder = (list: { order: number }[]) => list.reduce((max, x) => Math.max(max, x.order), -1) + 1
+    /** Writes any number of changes, within Firestore's limit per batch. */
+    const commitAll = (ops: Array<(batch: ReturnType<typeof writeBatch>) => void>) => {
+      for (let i = 0; i < ops.length; i += 400) {
+        const batch = writeBatch(db)
+        ops.slice(i, i + 400).forEach((op) => op(batch))
+        batch.commit().catch(reportWriteError)
+      }
+    }
     const reorder = (list: { id: string; order: number }[], col: () => ReturnType<typeof collection>, orderedIds: string[]) => {
       const batch = writeBatch(db)
       let changed = false
@@ -283,17 +307,35 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       reorderBoards: (orderedIds) => reorder(boards, boardsCol, orderedIds),
       deleteBoard: (id, moveTo) => {
         const affected = items.filter((i) => i.boardId === id)
+        const from = boards.find((b) => b.id === id)
+        const to = boards.find((b) => b.id === moveTo)
         const ops: Array<(batch: ReturnType<typeof writeBatch>) => void> = affected.map((item) => (batch) => {
           const ref = doc(itemsCol(), item.id)
-          if (moveTo) batch.update(ref, { boardId: moveTo, updatedAt: serverTimestamp() })
+          if (moveTo) batch.update(ref, { boardId: moveTo, tagIds: moveTagIds(item.tagIds, from, to), updatedAt: serverTimestamp() })
           else batch.delete(ref)
         })
         ops.push((batch) => batch.delete(doc(boardsCol(), id)))
-        for (let i = 0; i < ops.length; i += 400) {
-          const batch = writeBatch(db)
-          ops.slice(i, i + 400).forEach((op) => op(batch))
-          batch.commit().catch(reportWriteError)
-        }
+        commitAll(ops)
+      },
+      addTag: (boardId, name) => {
+        const tag: Tag = { id: doc(boardsCol()).id, name: name.trim() }
+        updateDoc(doc(boardsCol(), boardId), { tags: arrayUnion(tag) }).catch(reportWriteError)
+      },
+      renameTag: (boardId, tagId, name) => {
+        const board = boards.find((b) => b.id === boardId)
+        if (!board) return
+        const tags = board.tags.map((t) => (t.id === tagId ? { ...t, name: name.trim() } : t))
+        updateDoc(doc(boardsCol(), boardId), { tags }).catch(reportWriteError)
+      },
+      deleteTag: (boardId, tagId) => {
+        const tag = boards.find((b) => b.id === boardId)?.tags.find((t) => t.id === tagId)
+        if (!tag) return
+        commitAll([
+          (batch) => batch.update(doc(boardsCol(), boardId), { tags: arrayRemove(tag) }),
+          ...items
+            .filter((i) => i.tagIds.includes(tagId))
+            .map((i) => (batch: ReturnType<typeof writeBatch>) => batch.update(doc(itemsCol(), i.id), { tagIds: arrayRemove(tagId) })),
+        ])
       },
       groupNameTaken: (name, exceptId) => {
         const key = name.trim().toLocaleLowerCase()
@@ -331,6 +373,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           title: item.title.trim(),
           note: item.note.trim(),
           boardId: item.boardId,
+          tagIds: item.tagIds,
           done: false,
           doneAt: null,
           opened: false,
@@ -354,6 +397,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (patch.title !== undefined) data.title = patch.title.trim()
         if (patch.note !== undefined) data.note = patch.note.trim()
         if (patch.boardId !== undefined) data.boardId = patch.boardId
+        if (patch.tagIds !== undefined) data.tagIds = patch.tagIds
         if (patch.pinned !== undefined) {
           data.pinned = patch.pinned
           data.pinnedAt = patch.pinned ? serverTimestamp() : null
@@ -371,6 +415,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           title: item.title,
           note: item.note,
           boardId: item.boardId,
+          tagIds: item.tagIds,
           done: item.done,
           doneAt: ts(item.doneAt),
           opened: item.opened,

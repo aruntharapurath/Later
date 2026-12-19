@@ -10,6 +10,7 @@ import { useLongPress } from '../lib/useLongPress'
 import { IconArrow, IconCheck, IconPin } from './Icons'
 import ItemSheet from './ItemSheet'
 import SourceIcon from './SourceIcon'
+import TagLabels from './TagLabels'
 
 /**
  * One saved link. Long-press (or right-click) to edit, move or delete it.
@@ -20,7 +21,8 @@ export default function ItemCard({ item, board }: { item: Item; board?: Board })
   const [editing, setEditing] = useState(false)
   const press = useLongPress(() => setEditing(true))
   // Links in a collection are never ticked off, so they have no checkbox and never look done.
-  const collection = isCollection(boards.find((b) => b.id === item.boardId))
+  const ownBoard = boards.find((b) => b.id === item.boardId)
+  const collection = isCollection(ownBoard)
   const done = item.done && !collection
   const title = item.title || shortUrl(item.url)
 
@@ -93,6 +95,7 @@ export default function ItemCard({ item, board }: { item: Item; board?: Board })
           </p>
           <h3 className="item-title">{title}</h3>
           {item.note && <p className="item-note">{item.note}</p>}
+          <TagLabels item={item} board={ownBoard} />
           <button type="button" className="sr-focusable" onClick={() => setEditing(true)}>
             Edit, move or delete
           </button>
