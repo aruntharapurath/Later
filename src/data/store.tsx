@@ -16,7 +16,17 @@ import {
 } from 'firebase/firestore'
 import { auth, db } from '../firebase'
 import { authErrorMessage } from './auth'
-import { BOARD_COLORS, type Board, type Item, type Source } from '../lib/types'
+import {
+  BOARD_COLORS,
+  GROUP_COLOR_KEYS,
+  GROUP_COLORS,
+  type Board,
+  type Group,
+  type GroupColorKey,
+  type GroupIconKey,
+  type Item,
+  type Source,
+} from '../lib/types'
 
 type Status = 'loading' | 'signedOut' | 'signedIn'
 
@@ -33,6 +43,7 @@ interface Store {
   user: User | null
   authError: string | null
   boards: Board[]
+  groups: Group[]
   items: Item[]
   dataReady: boolean
   toast: ToastState | null
@@ -41,11 +52,18 @@ interface Store {
   dismissToast: () => void
   boardNameTaken: (name: string, exceptId?: string) => boolean
   nextBoardColor: () => string
-  createBoard: (name: string, color: string) => string
-  updateBoard: (id: string, patch: { name?: string; color?: string }) => void
+  createBoard: (name: string, color: string, groupId?: string | null) => string
+  updateBoard: (id: string, patch: { name?: string; color?: string; groupId?: string | null }) => void
   /** Saves the board order shown in Settings (ids top to bottom). */
   reorderBoards: (orderedIds: string[]) => void
   deleteBoard: (id: string, moveTo: string | null) => void
+  groupNameTaken: (name: string, exceptId?: string) => boolean
+  nextGroupColor: () => GroupColorKey
+  createGroup: (name: string, color: GroupColorKey, icon: GroupIconKey | null) => string
+  updateGroup: (id: string, patch: { name?: string; color?: GroupColorKey; icon?: GroupIconKey | null }) => void
+  reorderGroups: (orderedIds: string[]) => void
+  /** Deletes the group only: its boards move to "Other boards". */
+  deleteGroup: (id: string) => void
   addItem: (item: NewItem) => string
   /** Pass doneAt to restore an earlier "done" time (undo). */
   setDone: (id: string, done: boolean, doneAt?: Date | null) => void
@@ -82,6 +100,19 @@ function toBoard(id: string, d: DocumentData): Board {
     name: String(d.name ?? ''),
     color: String(d.color ?? BOARD_COLORS[0]),
     order: Number(d.order ?? 0),
+    groupId: typeof d.groupId === 'string' && d.groupId ? d.groupId : null,
+    createdAt: toDate(d.createdAt),
+  }
+}
+
+function toGroup(id: string, d: DocumentData): Group {
+  const color = d.color in GROUP_COLORS ? (d.color as GroupColorKey) : 'lavender'
+  return {
+    id,
+    name: String(d.name ?? ''),
+    color,
+    icon: typeof d.icon === 'string' && d.icon ? (d.icon as GroupIconKey) : null,
+    order: Number(d.order ?? 0),
     createdAt: toDate(d.createdAt),
   }
 }
@@ -110,6 +141,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>('loading')
   const [authError, setAuthError] = useState<string | null>(null)
   const [boards, setBoards] = useState<Board[]>([])
+  const [groups, setGroups] = useState<Group[]>([])
+  const [groupsReady, setGroupsReady] = useState(false)
   const [items, setItems] = useState<Item[]>([])
   const [boardsReady, setBoardsReady] = useState(false)
   const [itemsReady, setItemsReady] = useState(false)
@@ -148,8 +181,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const uid = user?.uid
   useEffect(() => {
     setBoards([])
+    setGroups([])
     setItems([])
     setBoardsReady(false)
+    setGroupsReady(false)
     setItemsReady(false)
     if (!uid) return
     const onError = (err: unknown) => {
@@ -164,6 +199,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       onError,
     )
+    const unsubGroups = onSnapshot(
+      query(collection(db, 'users', uid, 'groups'), orderBy('order')),
+      (snap) => {
+        setGroups(snap.docs.map((d) => toGroup(d.id, d.data({ serverTimestamps: 'estimate' }))))
+        setGroupsReady(true)
+      },
+      onError,
+    )
     const unsubItems = onSnapshot(
       query(collection(db, 'users', uid, 'items'), orderBy('createdAt', 'desc')),
       (snap) => {
@@ -174,6 +217,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     )
     return () => {
       unsubBoards()
+      unsubGroups()
       unsubItems()
     }
   }, [uid, showToast])
@@ -185,14 +229,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     const boardsCol = () => collection(db, 'users', requireUid(), 'boards')
     const itemsCol = () => collection(db, 'users', requireUid(), 'items')
+    const groupsCol = () => collection(db, 'users', requireUid(), 'groups')
+    const nextOrder = (list: { order: number }[]) => list.reduce((max, x) => Math.max(max, x.order), -1) + 1
+    const reorder = (list: { id: string; order: number }[], col: () => ReturnType<typeof collection>, orderedIds: string[]) => {
+      const batch = writeBatch(db)
+      let changed = false
+      orderedIds.forEach((id, order) => {
+        if (list.find((x) => x.id === id)?.order !== order) {
+          batch.update(doc(col(), id), { order })
+          changed = true
+        }
+      })
+      if (changed) batch.commit().catch(reportWriteError)
+    }
 
     return {
       status,
       user,
       authError,
       boards,
+      groups,
       items,
-      dataReady: boardsReady && itemsReady,
+      dataReady: boardsReady && itemsReady && groupsReady,
       toast,
       showToast,
       dismissToast,
@@ -204,29 +262,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const unused = BOARD_COLORS.find((c) => !boards.some((b) => b.color.toUpperCase() === c))
         return unused ?? BOARD_COLORS[boards.length % BOARD_COLORS.length]
       },
-      createBoard: (name, color) => {
+      createBoard: (name, color, groupId = null) => {
         const ref = doc(boardsCol())
-        const order = boards.reduce((max, b) => Math.max(max, b.order), -1) + 1
-        setDoc(ref, { name: name.trim(), color, order, createdAt: serverTimestamp() }).catch(reportWriteError)
+        setDoc(ref, { name: name.trim(), color, order: nextOrder(boards), groupId, createdAt: serverTimestamp() }).catch(
+          reportWriteError,
+        )
         return ref.id
       },
       updateBoard: (id, patch) => {
-        const data: Record<string, string> = {}
+        const data: Record<string, string | null> = {}
         if (patch.name !== undefined) data.name = patch.name.trim()
         if (patch.color !== undefined) data.color = patch.color
+        if (patch.groupId !== undefined) data.groupId = patch.groupId
         updateDoc(doc(boardsCol(), id), data).catch(reportWriteError)
       },
-      reorderBoards: (orderedIds) => {
-        const batch = writeBatch(db)
-        let changed = false
-        orderedIds.forEach((id, order) => {
-          if (boards.find((b) => b.id === id)?.order !== order) {
-            batch.update(doc(boardsCol(), id), { order })
-            changed = true
-          }
-        })
-        if (changed) batch.commit().catch(reportWriteError)
-      },
+      reorderBoards: (orderedIds) => reorder(boards, boardsCol, orderedIds),
       deleteBoard: (id, moveTo) => {
         const affected = items.filter((i) => i.boardId === id)
         const ops: Array<(batch: ReturnType<typeof writeBatch>) => void> = affected.map((item) => (batch) => {
@@ -240,6 +290,34 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           ops.slice(i, i + 400).forEach((op) => op(batch))
           batch.commit().catch(reportWriteError)
         }
+      },
+      groupNameTaken: (name, exceptId) => {
+        const key = name.trim().toLocaleLowerCase()
+        return groups.some((g) => g.id !== exceptId && g.name.trim().toLocaleLowerCase() === key)
+      },
+      nextGroupColor: () =>
+        GROUP_COLOR_KEYS.find((c) => !groups.some((g) => g.color === c)) ??
+        GROUP_COLOR_KEYS[groups.length % GROUP_COLOR_KEYS.length],
+      createGroup: (name, color, icon) => {
+        const ref = doc(groupsCol())
+        setDoc(ref, { name: name.trim(), color, icon, order: nextOrder(groups), createdAt: serverTimestamp() }).catch(
+          reportWriteError,
+        )
+        return ref.id
+      },
+      updateGroup: (id, patch) => {
+        const data: Record<string, string | null> = {}
+        if (patch.name !== undefined) data.name = patch.name.trim()
+        if (patch.color !== undefined) data.color = patch.color
+        if (patch.icon !== undefined) data.icon = patch.icon
+        updateDoc(doc(groupsCol(), id), data).catch(reportWriteError)
+      },
+      reorderGroups: (orderedIds) => reorder(groups, groupsCol, orderedIds),
+      deleteGroup: (id) => {
+        const batch = writeBatch(db)
+        boards.filter((b) => b.groupId === id).forEach((b) => batch.update(doc(boardsCol(), b.id), { groupId: null }))
+        batch.delete(doc(groupsCol(), id))
+        batch.commit().catch(reportWriteError)
       },
       addItem: (item) => {
         const ref = doc(itemsCol())
@@ -308,7 +386,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       signOut: () => firebaseSignOut(auth),
     }
-  }, [uid, status, user, authError, boards, items, boardsReady, itemsReady, toast, showToast, dismissToast, reportWriteError])
+  }, [uid, status, user, authError, boards, groups, items, boardsReady, itemsReady, groupsReady, toast, showToast, dismissToast, reportWriteError])
 
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>
 }

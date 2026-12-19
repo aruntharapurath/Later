@@ -1,15 +1,24 @@
 import { dayKey } from './dates'
-import type { Board, Item } from './types'
+import type { Board, Group, Item } from './types'
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null)
 
 /** Everything you saved, as readable JSON. */
-export function buildExport(boards: Board[], items: Item[]): string {
+export function buildExport(boards: Board[], items: Item[], groups: Group[] = []): string {
   return JSON.stringify(
     {
       app: 'Later',
       exportedAt: new Date().toISOString(),
-      boards: boards.map((b) => ({ id: b.id, name: b.name, color: b.color, order: b.order, createdAt: iso(b.createdAt) })),
+      groups: groups.map((g) => ({ id: g.id, name: g.name, color: g.color, icon: g.icon, order: g.order, createdAt: iso(g.createdAt) })),
+      boards: boards.map((b) => ({
+        id: b.id,
+        name: b.name,
+        color: b.color,
+        order: b.order,
+        groupId: b.groupId,
+        group: groups.find((g) => g.id === b.groupId)?.name ?? null,
+        createdAt: iso(b.createdAt),
+      })),
       items: items.map((i) => ({
         id: i.id,
         url: i.url,
@@ -32,8 +41,8 @@ export function buildExport(boards: Board[], items: Item[]): string {
   )
 }
 
-export function downloadExport(boards: Board[], items: Item[]): void {
-  const blob = new Blob([buildExport(boards, items)], { type: 'application/json' })
+export function downloadExport(boards: Board[], items: Item[], groups: Group[] = []): void {
+  const blob = new Blob([buildExport(boards, items, groups)], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url

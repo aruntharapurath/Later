@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { IconCheck, IconClose, IconPlus } from '../components/Icons'
 import ColorPicker from '../components/ColorPicker'
+import { BoardPicker, GroupChoicePicker, useResolveGroup, type GroupChoice } from '../components/GroupPickers'
 import SourceIcon from '../components/SourceIcon'
 import { isLightColor } from '../lib/color'
 import { getLastBoardId, setLastBoardId, useStore } from '../data/store'
 import { formatDayMonth } from '../lib/dates'
+import { groupOf } from '../lib/groups'
 import { cleanSharedTitle, detectSource, extractUrl, linkKey, normalizeUrl, shortUrl } from '../lib/links'
 import { isStandalone } from '../lib/standalone'
 import { SOURCE_LABEL, type Board } from '../lib/types'
@@ -17,7 +19,8 @@ import { SOURCE_LABEL, type Board } from '../lib/types'
 export default function Save() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
-  const { boards, items, dataReady, addItem, createBoard, boardNameTaken, nextBoardColor, showToast } = useStore()
+  const { boards, groups, items, dataReady, addItem, createBoard, boardNameTaken, nextBoardColor, showToast } = useStore()
+  const resolveGroup = useResolveGroup()
 
   const shared = useMemo(() => {
     const rawUrl = params.get('url') ?? ''
@@ -38,8 +41,9 @@ export default function Save() {
   // null = the automatic default (next unused palette colour); set once you pick one.
   const [newColor, setNewColor] = useState<string | null>(null)
   const [colorOpen, setColorOpen] = useState(false)
+  const [newGroup, setNewGroup] = useState<GroupChoice>({ kind: 'existing', id: null })
   const [error, setError] = useState<string | null>(null)
-  const [saved, setSaved] = useState<{ board: Board; title: string } | null>(null)
+  const [saved, setSaved] = useState<{ board: Board; label: string; title: string } | null>(null)
   // A shared link shows as a compact card; "Change" turns it back into a field.
   const [editingLink, setEditingLink] = useState(false)
   const showLinkCard = fromShare && !editingLink
@@ -50,6 +54,8 @@ export default function Save() {
   }, [dataReady, boards, boardId])
 
   const board = boards.find((b) => b.id === boardId)
+  const group = groupOf(board, groups)
+  const destination = board ? (group ? `${group.name} › ${board.name}` : board.name) : ''
   const normalized = normalizeUrl(link)
   const source = normalized ? detectSource(normalized) : null
   const showNewBoard = newOpen || (dataReady && boards.length === 0)
@@ -71,16 +77,28 @@ export default function Save() {
     }
   }
 
+  // A new board starts in the group of the board you used last.
+  const openNewBoard = () => {
+    const last = boards.find((b) => b.id === boardId)
+    setNewGroup({ kind: 'existing', id: groupOf(last, groups)?.id ?? null })
+    setNewOpen(true)
+  }
+  const closeNewBoard = () => {
+    setNewOpen(false)
+    setNewName('')
+    setNewColor(null)
+    setColorOpen(false)
+    setError(null)
+  }
+
   const createInline = () => {
     const name = newName.trim()
     if (!name) return setError('Give the new board a name.')
     if (boardNameTaken(name)) return setError(`You already have a board called “${name}”.`)
-    setBoardId(createBoard(name, newColor ?? nextBoardColor()))
-    setNewName('')
-    setNewColor(null)
-    setColorOpen(false)
-    setNewOpen(false)
-    setError(null)
+    const resolved = resolveGroup(newGroup)
+    if ('error' in resolved) return setError(resolved.error)
+    setBoardId(createBoard(name, newColor ?? nextBoardColor(), resolved.id))
+    closeNewBoard()
   }
 
   const save = (e: FormEvent) => {
@@ -93,11 +111,11 @@ export default function Save() {
     // Opened from the iPhone Shortcut or the bookmarklet (a browser tab, not the app):
     // confirm on the spot, and close the tab where the browser allows it.
     if (fromShare && !isStandalone()) {
-      setSaved({ board, title: title.trim() || shortUrl(normalized) })
+      setSaved({ board, label: destination, title: title.trim() || shortUrl(normalized) })
       window.setTimeout(() => window.close(), 1200)
       return
     }
-    showToast(`Saved to ${board.name}`)
+    showToast(`Saved to ${destination}`)
     navigate('/', { replace: true })
   }
 
@@ -110,7 +128,7 @@ export default function Save() {
         <h1 className="screen-title">Saved</h1>
         <p className="saved-board">
           <span className="board-dot" style={{ background: saved.board.color }} aria-hidden="true" />
-          {saved.board.name}
+          {saved.label}
         </p>
         <p className="saved-title">{saved.title}</p>
         <p className="muted">Go back to the app you shared from, or close this tab.</p>
@@ -202,63 +220,74 @@ export default function Save() {
 
         <div className="field">
           <span className="field-label">Board</span>
-          <div className="chips" role="radiogroup" aria-label="Board">
-            {boards.map((b) => (
-              <button
-                key={b.id}
-                type="button"
-                role="radio"
-                aria-checked={b.id === boardId}
-                className={b.id === boardId ? 'chip ink' : 'chip knob'}
-                onClick={() => setBoardId(b.id)}
-              >
-                <span className="board-dot small" style={{ background: b.color }} aria-hidden="true" />
-                {b.name}
-              </button>
-            ))}
-            {!showNewBoard && (
-              <button type="button" className="chip chip-dashed" onClick={() => setNewOpen(true)}>
-                <IconPlus size={16} /> New board
-              </button>
-            )}
-          </div>
+          <BoardPicker
+            boards={boards}
+            groups={groups}
+            value={boardId}
+            onChange={setBoardId}
+            after={
+              !showNewBoard && (
+                <button type="button" className="chip chip-dashed" onClick={openNewBoard}>
+                  <IconPlus size={16} /> New board
+                </button>
+              )
+            }
+          />
           {showNewBoard && (
-            <div className="new-board">
-            <div className="input-row">
-              <button
-                type="button"
-                className="color-dot-btn knob"
-                aria-label={colorOpen ? 'Hide colours' : 'Change the new board’s colour'}
-                aria-expanded={colorOpen}
-                onClick={() => setColorOpen((o) => !o)}
-              >
-                <span
-                  className={isLightColor(newColor ?? nextBoardColor()) ? 'board-dot big-dot outlined' : 'board-dot big-dot'}
-                  style={{ background: newColor ?? nextBoardColor() }}
+            <div className="inline-panel well new-board">
+              <div className="inline-panel-head">
+                <span className="field-label">New board</span>
+                {boards.length > 0 && (
+                  <button type="button" className="link-btn" onClick={closeNewBoard}>
+                    Cancel
+                  </button>
+                )}
+              </div>
+              <div className="input-row">
+                <button
+                  type="button"
+                  className="color-dot-btn knob"
+                  aria-label={colorOpen ? 'Hide colours' : 'Change the new board’s colour'}
+                  aria-expanded={colorOpen}
+                  onClick={() => setColorOpen((o) => !o)}
+                >
+                  <span
+                    className={isLightColor(newColor ?? nextBoardColor()) ? 'board-dot big-dot outlined' : 'board-dot big-dot'}
+                    style={{ background: newColor ?? nextBoardColor() }}
+                  />
+                </button>
+                <input
+                  className="input well"
+                  aria-label="New board name"
+                  placeholder="New board name"
+                  value={newName}
+                  maxLength={40}
+                  onChange={(e) => {
+                    setNewName(e.target.value)
+                    setError(null)
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      createInline()
+                    }
+                  }}
                 />
-              </button>
-              <input
-                className="input well"
-                aria-label="New board name"
-                placeholder="New board name"
-                value={newName}
-                maxLength={40}
-                onChange={(e) => {
-                  setNewName(e.target.value)
+              </div>
+              {colorOpen && <ColorPicker value={newColor ?? nextBoardColor()} onChange={setNewColor} />}
+              <span className="field-label">Group</span>
+              <GroupChoicePicker
+                value={newGroup}
+                onChange={(g) => {
+                  setNewGroup(g)
                   setError(null)
                 }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault()
-                    createInline()
-                  }
-                }}
               />
-              <button type="button" className="btn ink" onClick={createInline}>
-                Create
-              </button>
-            </div>
-            {colorOpen && <ColorPicker value={newColor ?? nextBoardColor()} onChange={setNewColor} />}
+              <div className="inline-panel-actions">
+                <button type="button" className="btn ink" onClick={createInline}>
+                  Create
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -266,7 +295,7 @@ export default function Save() {
         {error && <p className="form-error">{error}</p>}
 
         <button type="submit" className="btn btn-big ink btn-split" disabled={!normalized || !board}>
-          <span>{board ? `${duplicate ? 'Save again to' : 'Save to'} ${board.name}` : 'Save'}</span>
+          <span className="save-label">{board ? `${duplicate ? 'Save again to' : 'Save to'} ${destination}` : 'Save'}</span>
           <span className="lime-circle big" aria-hidden="true">
             <IconCheck size={20} />
           </span>

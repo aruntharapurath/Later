@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import BoardFormSheet from '../components/BoardFormSheet'
+import { BoardTile, NewBoardTile } from '../components/BoardTile'
+import GroupFormSheet from '../components/GroupFormSheet'
+import GroupRow from '../components/GroupRow'
 import EmptyState from '../components/EmptyState'
 import { IconArrow, IconClose, IconPlus, IconSearch } from '../components/Icons'
 import ItemCard from '../components/ItemCard'
@@ -8,6 +11,7 @@ import { useStore } from '../data/store'
 import { formatDayMonth, startOfWeek } from '../lib/dates'
 import { useOnline } from '../lib/device'
 import { extractUrl, normalizeUrl, shortUrl } from '../lib/links'
+import { groupStats } from '../lib/groups'
 import { savedPerDay, searchItems } from '../lib/stats'
 import type { Item } from '../lib/types'
 
@@ -43,8 +47,9 @@ function SavedStrip({ items }: { items: Item[] }) {
 }
 
 export default function Home() {
-  const { boards, items, dataReady } = useStore()
+  const { boards, groups, items, dataReady } = useStore()
   const [creating, setCreating] = useState(false)
+  const [creatingGroup, setCreatingGroup] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
   const navigate = useNavigate()
@@ -56,6 +61,8 @@ export default function Home() {
   const boardById = useMemo(() => new Map(boards.map((b) => [b.id, b])), [boards])
   const results = useMemo(() => searchItems(items, query, titleOf), [items, query])
   const searching = searchOpen && query.trim() !== ''
+  const groupIds = new Set(groups.map((g) => g.id))
+  const otherBoards = boards.filter((b) => !b.groupId || !groupIds.has(b.groupId))
 
   // Desktop: Ctrl/Cmd+V anywhere on Home with a link on the clipboard opens the save page.
   useEffect(() => {
@@ -154,50 +161,50 @@ export default function Home() {
             </Link>
           </section>
 
-          <div className="section-head">
-            <h2 className="section-title">Boards</h2>
-            {boards.length > 0 && (
-              <span className="muted small-13">
-                {boards.length} {boards.length === 1 ? 'board' : 'boards'}
-              </span>
-            )}
-          </div>
+          {groups.length > 0 && (
+            <>
+              <div className="section-head">
+                <h2 className="section-title">Groups</h2>
+                <span className="muted small-13">
+                  {groups.length} {groups.length === 1 ? 'group' : 'groups'}
+                </span>
+              </div>
+              <section aria-label="Groups" className="group-list">
+                {groups.map((g) => (
+                  <GroupRow key={g.id} group={g} stats={groupStats(boards, items, g.id)} />
+                ))}
+                <button type="button" className="group-row-new" onClick={() => setCreatingGroup(true)}>
+                  <IconPlus size={18} /> New group
+                </button>
+              </section>
+            </>
+          )}
 
-          <section aria-label="Boards" className="board-grid">
-            {boards.map((board) => {
-              const boardItems = items.filter((i) => i.boardId === board.id)
-              const done = boardItems.filter((i) => i.done).length
-              const pct = boardItems.length ? (done / boardItems.length) * 100 : 0
-              return (
-                <Link key={board.id} to={`/board/${board.id}`} className="board-tile raise">
-                  <span className="tile-top">
-                    <span className="knob dot-knob" aria-hidden="true">
-                      <span className="board-dot ringed" style={{ background: board.color, color: board.color }} />
-                    </span>
-                    <span className="well tile-arrow" aria-hidden="true">
-                      <IconArrow size={14} />
-                    </span>
-                  </span>
-                  <span className="tile-count">
-                    <span className="num tile-number">{boardItems.length - done}</span>
-                    <span className="muted small">to do</span>
-                  </span>
-                  <span className="tile-bottom">
-                    <span className="tile-name">{board.name}</span>
-                    <span className="track well" aria-label={`${done} of ${boardItems.length} done`}>
-                      <span className="track-fill" style={{ width: `${pct}%`, background: board.color }} />
-                    </span>
-                  </span>
-                </Link>
-              )
-            })}
-            <button type="button" className="board-tile board-tile-new" onClick={() => setCreating(true)}>
-              <span className="round-btn knob" aria-hidden="true">
-                <IconPlus size={20} />
-              </span>
-              New board
+          {(groups.length === 0 || otherBoards.length > 0) && (
+            <div className="section-head">
+              <h2 className="section-title">{groups.length ? 'Other boards' : 'Boards'}</h2>
+              {otherBoards.length > 0 && (
+                <span className="muted small-13">
+                  {otherBoards.length} {otherBoards.length === 1 ? 'board' : 'boards'}
+                </span>
+              )}
+            </div>
+          )}
+
+          {(groups.length === 0 || otherBoards.length > 0) && (
+            <section aria-label={groups.length ? 'Other boards' : 'Boards'} className="board-grid">
+              {otherBoards.map((board) => (
+                <BoardTile key={board.id} board={board} items={items} />
+              ))}
+              <NewBoardTile onClick={() => setCreating(true)} />
+            </section>
+          )}
+
+          {groups.length === 0 && boards.length >= 3 && (
+            <button type="button" className="hint-btn" onClick={() => setCreatingGroup(true)}>
+              Tip: sort boards into groups, like Learn or Travel. <span className="hint-btn-cta">New group</span>
             </button>
-          </section>
+          )}
 
           {dataReady && boards.length === 0 && (
             <EmptyState title="Start with a board">
@@ -208,6 +215,7 @@ export default function Home() {
       )}
 
       {creating && <BoardFormSheet onClose={() => setCreating(false)} onCreated={(id) => navigate(`/board/${id}`)} />}
+      {creatingGroup && <GroupFormSheet onClose={() => setCreatingGroup(false)} onCreated={(id) => navigate(`/group/${id}`)} />}
     </main>
   )
 }

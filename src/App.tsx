@@ -5,6 +5,7 @@ import Toast from './components/Toast'
 import { useStore } from './data/store'
 import BoardPage from './pages/Board'
 import CalendarPage from './pages/Calendar'
+import GroupPage from './pages/Group'
 import Home from './pages/Home'
 import Save from './pages/Save'
 import Review from './pages/Review'
@@ -34,6 +35,7 @@ export default function App() {
     <div className="app">
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/group/:id" element={<GroupPage />} />
         <Route path="/board/:id" element={<BoardPage />} />
         <Route path="/calendar" element={<CalendarPage />} />
         <Route path="/save" element={<Save />} />

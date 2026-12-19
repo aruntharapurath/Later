@@ -2,12 +2,13 @@ import { useState, type FormEvent } from 'react'
 import { useStore } from '../data/store'
 import { shortUrl } from '../lib/links'
 import type { Item } from '../lib/types'
+import { BoardPicker } from './GroupPickers'
 import { IconPin, IconTrash } from './Icons'
 import Sheet from './Sheet'
 
 /** Edit a link's title and note, move it to another board, or delete it. */
 export default function ItemSheet({ item, onClose }: { item: Item; onClose: () => void }) {
-  const { boards, updateItem, deleteItem, restoreItem, showToast } = useStore()
+  const { boards, groups, updateItem, deleteItem, restoreItem, showToast } = useStore()
   const [title, setTitle] = useState(item.title)
   const [note, setNote] = useState(item.note)
   const [boardId, setBoardId] = useState(item.boardId)
@@ -70,21 +71,7 @@ export default function ItemSheet({ item, onClose }: { item: Item; onClose: () =
         </label>
         <div className="field">
           <span className="field-label">Board</span>
-          <div className="chips" role="radiogroup" aria-label="Board">
-            {boards.map((b) => (
-              <button
-                key={b.id}
-                type="button"
-                role="radio"
-                aria-checked={b.id === boardId}
-                className={b.id === boardId ? 'chip ink' : 'chip knob'}
-                onClick={() => setBoardId(b.id)}
-              >
-                <span className="board-dot small" style={{ background: b.color }} aria-hidden="true" />
-                {b.name}
-              </button>
-            ))}
-          </div>
+          <BoardPicker boards={boards} groups={groups} value={boardId} onChange={setBoardId} />
         </div>
         <div className="sheet-actions sheet-actions-split">
           <button type="button" className="btn btn-danger-soft" onClick={remove}>

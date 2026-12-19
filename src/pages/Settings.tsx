@@ -2,25 +2,41 @@ import { useState } from 'react'
 import BoardFormSheet from '../components/BoardFormSheet'
 import DeleteBoardSheet from '../components/DeleteBoardSheet'
 import EmptyState from '../components/EmptyState'
-import { IconDown, IconEdit, IconTrash, IconUp } from '../components/Icons'
+import GroupFormSheet, { DeleteGroupSheet } from '../components/GroupFormSheet'
+import GroupBadge from '../components/GroupIcon'
+import { IconDown, IconEdit, IconPlus, IconTrash, IconUp } from '../components/Icons'
 import { useStore } from '../data/store'
 import { getOpenYouTubeApp, setOpenYouTubeApp } from '../lib/device'
 import { downloadExport } from '../lib/exportData'
-import type { Board } from '../lib/types'
+import { boardSections } from '../lib/groups'
+import { GROUP_COLORS, type Board, type Group } from '../lib/types'
 
 const SAVE_URL_PREFIX = `${window.location.origin}/save?url=`
 
 export default function Settings() {
-  const { user, signOut, showToast, boards, items, reorderBoards } = useStore()
+  const { user, signOut, showToast, boards, groups, items, reorderBoards, reorderGroups } = useStore()
   const [editing, setEditing] = useState<Board | null>(null)
   const [deleting, setDeleting] = useState<Board | null>(null)
+  const [newGroup, setNewGroup] = useState(false)
+  const [editingGroup, setEditingGroup] = useState<Group | null>(null)
+  const [deletingGroup, setDeletingGroup] = useState<Group | null>(null)
   const [youtubeApp, setYoutubeApp] = useState(getOpenYouTubeApp)
 
-  const move = (index: number, delta: number) => {
-    const ids = boards.map((b) => b.id)
-    const [moved] = ids.splice(index, 1)
-    ids.splice(index + delta, 0, moved)
-    reorderBoards(ids)
+  // Boards are listed by group; moving one swaps it with its neighbour in the same group,
+  // then saves that grouped order for every board.
+  const sections = boardSections(boards, groups)
+  const moveBoard = (id: string, delta: number) => {
+    const ordered = sections.map((s) => s.boards.map((b) => b.id))
+    const list = ordered.find((ids) => ids.includes(id))
+    if (!list) return
+    const i = list.indexOf(id)
+    ;[list[i], list[i + delta]] = [list[i + delta], list[i]]
+    reorderBoards(ordered.flat())
+  }
+  const moveGroup = (index: number, delta: number) => {
+    const ids = groups.map((g) => g.id)
+    ;[ids[index], ids[index + delta]] = [ids[index + delta], ids[index]]
+    reorderGroups(ids)
   }
 
   const copyPrefix = async () => {
@@ -64,41 +80,102 @@ export default function Settings() {
       </section>
 
       <section className="raise card">
+        <div className="card-head">
+          <h2 className="card-title">Groups</h2>
+          <button type="button" className="chip chip-sm chip-dashed" onClick={() => setNewGroup(true)}>
+            <IconPlus size={14} /> New group
+          </button>
+        </div>
+        {groups.length === 0 ? (
+          <p className="muted small">Groups hold boards, like Learn for AI and PC. Deleting a group never deletes its boards.</p>
+        ) : (
+          <ul className="board-rows">
+            {groups.map((g, i) => {
+              const n = boards.filter((b) => b.groupId === g.id).length
+              return (
+                <li key={g.id} className="board-row">
+                  <GroupBadge group={g} size={30} />
+                  <div className="board-row-text">
+                    <p className="board-row-name" style={{ color: GROUP_COLORS[g.color].text }}>
+                      {g.name}
+                    </p>
+                    <p className="muted small">
+                      {n} {n === 1 ? 'board' : 'boards'}
+                    </p>
+                  </div>
+                  <div className="board-row-actions">
+                    <button type="button" className="icon-btn" aria-label={`Move ${g.name} up`} disabled={i === 0} onClick={() => moveGroup(i, -1)}>
+                      <IconUp size={18} />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-label={`Move ${g.name} down`}
+                      disabled={i === groups.length - 1}
+                      onClick={() => moveGroup(i, 1)}
+                    >
+                      <IconDown size={18} />
+                    </button>
+                    <button type="button" className="icon-btn" aria-label={`Edit ${g.name}`} onClick={() => setEditingGroup(g)}>
+                      <IconEdit size={18} />
+                    </button>
+                    <button type="button" className="icon-btn icon-btn-danger" aria-label={`Delete ${g.name}`} onClick={() => setDeletingGroup(g)}>
+                      <IconTrash size={18} />
+                    </button>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </section>
+
+      <section className="raise card">
         <h2 className="card-title">Boards</h2>
         {boards.length === 0 ? (
           <EmptyState title="No boards yet">Create one from Home with the + button.</EmptyState>
         ) : (
-          <ul className="board-rows">
-            {boards.map((b, i) => (
-              <li key={b.id} className="board-row">
-                <span className="board-dot ringed small" style={{ background: b.color, color: b.color }} aria-hidden="true" />
-                <div className="board-row-text">
-                  <p className="board-row-name">{b.name}</p>
-                  <p className="muted small">{counts(b.id)}</p>
-                </div>
-                <div className="board-row-actions">
-                  <button type="button" className="icon-btn" aria-label={`Move ${b.name} up`} disabled={i === 0} onClick={() => move(i, -1)}>
-                    <IconUp size={18} />
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    aria-label={`Move ${b.name} down`}
-                    disabled={i === boards.length - 1}
-                    onClick={() => move(i, 1)}
-                  >
-                    <IconDown size={18} />
-                  </button>
-                  <button type="button" className="icon-btn" aria-label={`Rename or recolour ${b.name}`} onClick={() => setEditing(b)}>
-                    <IconEdit size={18} />
-                  </button>
-                  <button type="button" className="icon-btn icon-btn-danger" aria-label={`Delete ${b.name}`} onClick={() => setDeleting(b)}>
-                    <IconTrash size={18} />
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
+          sections.map(({ group, boards: list }) => (
+            <div key={group?.id ?? 'other'} className="settings-section">
+              {groups.length > 0 && (
+                <p className="board-picker-head" style={group ? { color: GROUP_COLORS[group.color].text } : undefined}>
+                  {group && <GroupBadge group={group} size={20} />}
+                  {group ? group.name : 'Other boards'}
+                </p>
+              )}
+              <ul className="board-rows">
+                {list.map((b, i) => (
+                  <li key={b.id} className="board-row">
+                    <span className="board-dot ringed small" style={{ background: b.color, color: b.color }} aria-hidden="true" />
+                    <div className="board-row-text">
+                      <p className="board-row-name">{b.name}</p>
+                      <p className="muted small">{counts(b.id)}</p>
+                    </div>
+                    <div className="board-row-actions">
+                      <button type="button" className="icon-btn" aria-label={`Move ${b.name} up`} disabled={i === 0} onClick={() => moveBoard(b.id, -1)}>
+                        <IconUp size={18} />
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        aria-label={`Move ${b.name} down`}
+                        disabled={i === list.length - 1}
+                        onClick={() => moveBoard(b.id, 1)}
+                      >
+                        <IconDown size={18} />
+                      </button>
+                      <button type="button" className="icon-btn" aria-label={`Edit ${b.name}: name, colour or group`} onClick={() => setEditing(b)}>
+                        <IconEdit size={18} />
+                      </button>
+                      <button type="button" className="icon-btn icon-btn-danger" aria-label={`Delete ${b.name}`} onClick={() => setDeleting(b)}>
+                        <IconTrash size={18} />
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
         )}
       </section>
 
@@ -120,7 +197,7 @@ export default function Settings() {
         <p className="muted">
           Download every board and link ({items.length} {items.length === 1 ? 'link' : 'links'}) as a JSON file.
         </p>
-        <button type="button" className="btn knob" onClick={() => downloadExport(boards, items)} disabled={!items.length && !boards.length}>
+        <button type="button" className="btn knob" onClick={() => downloadExport(boards, items, groups)} disabled={!items.length && !boards.length}>
           Export as JSON
         </button>
       </section>
@@ -172,6 +249,9 @@ export default function Settings() {
 
       {editing && <BoardFormSheet board={editing} onClose={() => setEditing(null)} />}
       {deleting && <DeleteBoardSheet board={deleting} onClose={() => setDeleting(null)} onDeleted={() => setDeleting(null)} />}
+      {newGroup && <GroupFormSheet onClose={() => setNewGroup(false)} />}
+      {editingGroup && <GroupFormSheet group={editingGroup} onClose={() => setEditingGroup(null)} />}
+      {deletingGroup && <DeleteGroupSheet group={deletingGroup} onClose={() => setDeletingGroup(null)} />}
     </main>
   )
 }

@@ -6,8 +6,9 @@ import EmptyState from '../components/EmptyState'
 import { IconBack, IconMore } from '../components/Icons'
 import ItemCard from '../components/ItemCard'
 import { useStore } from '../data/store'
+import { groupOf } from '../lib/groups'
 import { sortForBoard } from '../lib/stats'
-import type { Source } from '../lib/types'
+import { GROUP_COLORS, type Source } from '../lib/types'
 
 type Filter = 'all' | Source
 const FILTERS: Array<{ value: Filter; label: string }> = [
@@ -17,13 +18,13 @@ const FILTERS: Array<{ value: Filter; label: string }> = [
   { value: 'youtube_short', label: 'Shorts' },
 ]
 
-type SheetKind = 'rename' | 'colour' | 'delete'
+type SheetKind = 'edit' | 'delete'
 
 export default function BoardPage() {
   const { id } = useParams()
   const [params] = useSearchParams()
   const navigate = useNavigate()
-  const { boards, items, dataReady } = useStore()
+  const { boards, groups, items, dataReady } = useStore()
   const [tab, setTab] = useState<'todo' | 'done'>(params.get('show') === 'done' ? 'done' : 'todo')
   const [filter, setFilter] = useState<Filter>('all')
   const [menuOpen, setMenuOpen] = useState(false)
@@ -60,6 +61,9 @@ export default function BoardPage() {
       ? filtered.sort((a, b) => (b.doneAt?.getTime() ?? 0) - (a.doneAt?.getTime() ?? 0))
       : sortForBoard(filtered)
 
+  const group = groupOf(board, groups)
+  const backTo = group ? `/group/${group.id}` : '/'
+
   const openSheet = (kind: SheetKind) => {
     setMenuOpen(false)
     setSheet(kind)
@@ -84,7 +88,7 @@ export default function BoardPage() {
   return (
     <main className="screen">
       <div className="topbar">
-        <Link to="/" className="round-btn knob" aria-label="Back to Home">
+        <Link to={backTo} className="round-btn knob" aria-label={group ? `Back to ${group.name}` : 'Back to Home'}>
           <IconBack size={20} />
         </Link>
         <div className="menu-wrap">
@@ -101,11 +105,8 @@ export default function BoardPage() {
             <>
               <div className="menu-scrim" onClick={() => setMenuOpen(false)} />
               <div className="menu raise" role="menu">
-                <button role="menuitem" type="button" onClick={() => openSheet('rename')}>
-                  Rename
-                </button>
-                <button role="menuitem" type="button" onClick={() => openSheet('colour')}>
-                  Change colour
+                <button role="menuitem" type="button" onClick={() => openSheet('edit')}>
+                  Edit name, colour or group
                 </button>
                 <button role="menuitem" type="button" className="menu-danger" onClick={() => openSheet('delete')}>
                   Delete board
@@ -120,7 +121,16 @@ export default function BoardPage() {
         <div className="board-header-text">
           <span className="board-kicker">
             <span className="board-dot ringed small" style={{ background: board.color, color: board.color }} aria-hidden="true" />
-            Board
+            {group ? (
+              <>
+                <Link to={backTo} className="kicker-link" style={{ color: GROUP_COLORS[group.color].text }}>
+                  {group.name}
+                </Link>
+                <span aria-hidden="true">›</span> Board
+              </>
+            ) : (
+              'Board'
+            )}
           </span>
           <h1 className="screen-title">{board.name}</h1>
         </div>
@@ -167,15 +177,9 @@ export default function BoardPage() {
         {visible.length > 0 && <p className="muted small hint">Long-press a link to edit, move or delete it.</p>}
       </section>
 
-      {(sheet === 'rename' || sheet === 'colour') && (
-        <BoardFormSheet
-          board={board}
-          title={sheet === 'rename' ? 'Rename board' : 'Change colour'}
-          onClose={() => setSheet(null)}
-        />
-      )}
+      {sheet === 'edit' && <BoardFormSheet board={board} onClose={() => setSheet(null)} />}
       {sheet === 'delete' && (
-        <DeleteBoardSheet board={board} onClose={() => setSheet(null)} onDeleted={() => navigate('/', { replace: true })} />
+        <DeleteBoardSheet board={board} onClose={() => setSheet(null)} onDeleted={() => navigate(backTo, { replace: true })} />
       )}
     </main>
   )

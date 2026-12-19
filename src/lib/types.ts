@@ -5,8 +5,36 @@ export interface Board {
   name: string
   color: string
   order: number
+  /** The group this board sits in, or null for "Other boards". */
+  groupId: string | null
   createdAt: Date | null
 }
+
+/** A group of boards (for example Learn: AI, PC). One level only. */
+export interface Group {
+  id: string
+  name: string
+  color: GroupColorKey
+  icon: GroupIconKey | null
+  order: number
+  createdAt: Date | null
+}
+
+export type GroupColorKey = 'lavender' | 'coral' | 'mint' | 'sky' | 'butter' | 'rose'
+export type GroupIconKey =
+  | 'learn' | 'travel' | 'run' | 'food' | 'music' | 'heart' | 'work' | 'home'
+  | 'code' | 'camera' | 'film' | 'shop' | 'leaf' | 'star' | 'game' | 'money'
+
+/** Light tint for the icon circle, a strong shade for the icon and bar, a dark one for the name. */
+export const GROUP_COLORS: Record<GroupColorKey, { label: string; tint: string; strong: string; text: string }> = {
+  lavender: { label: 'Lavender', tint: '#E4E2FB', strong: '#5B5BE0', text: '#3F3FB8' },
+  coral: { label: 'Coral', tint: '#FBE3DC', strong: '#E0684A', text: '#B4432C' },
+  mint: { label: 'Mint', tint: '#DDF1E6', strong: '#25A673', text: '#167A55' },
+  sky: { label: 'Sky', tint: '#DCEBFA', strong: '#2F82D6', text: '#1F62A8' },
+  butter: { label: 'Butter', tint: '#F9EDC8', strong: '#D29A12', text: '#8A6406' },
+  rose: { label: 'Rose', tint: '#F8DDEA', strong: '#D04F88', text: '#A8336A' },
+}
+export const GROUP_COLOR_KEYS = Object.keys(GROUP_COLORS) as GroupColorKey[]
 
 export interface Item {
   id: string
