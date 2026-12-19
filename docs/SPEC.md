@@ -1,0 +1,271 @@
+# Later: build spec
+
+Dec 19, 2026 · @Arun
+
+## Overview
+
+Later is a personal web app for saving links (Instagram reels, YouTube videos and Shorts, any URL) into boards I create, then working through them as a to-do list. It has one user (me), no AI, and must run entirely on free tiers.
+
+**The problem.** I save useful reels and videos, lose the context of why, and never go back to them.
+
+**The solution.** I share a link from Instagram or YouTube into Later, give it a title, an optional note and a board. Later shows each board as To do / Done, opens the link in its own app when I tap it, asks if I’m done when I come back, and shows what I saved by day and month.
+
+**Goals**
+
+- Save a link from the share sheet in under 10 seconds, on iPhone and Android.
+- Boards I create myself, including from the save screen.
+- To do / Done per item, synced across iPhone, Android phone and Android tablet.
+- Tapping an item opens it in Instagram or YouTube (a Safari hop on iPhone is acceptable).
+- Calendar view of what was saved each day and month.
+- Costs nothing to run.
+
+**Non-goals for v1**
+
+- No downloading or storing videos, thumbnails or captions. Only the link and my own text are stored.
+- No AI categorisation or summaries.
+- No App Store or Play Store release, no native app.
+- No multiple users or sharing boards.
+
+**Design reference:** [Later app mockups](https://claude.ai/artifact/Y9utp7x9US7yUpiFBok772), the “v2 · Later, soft 3D redesign” row (Home, Board, Calendar, Save sheet). Match its layout and style; the sample titles and numbers in it are placeholders.
+
+## Tech stack and hosting
+
+A single React web app, installed to the home screen as a PWA, backed by Firebase on the free Spark plan. There is no server code: the app talks to Firestore directly and security rules protect the data.
+
+| Part | Choice | Notes |
+| --- | --- | --- |
+| App | React + TypeScript + Vite | React Router for screens |
+| Styling | Plain CSS with CSS variables | Tokens in the Visual style section |
+| Installable app | PWA via vite-plugin-pwa | Web manifest, service worker, icons; manifest includes `share_target` for Android |
+| Sign-in | Firebase Authentication, Google provider | Try popup, fall back to redirect sign-in where popups fail (iOS home-screen apps) |
+| Data | Cloud Firestore | Offline cache on (persistent local cache), real-time listeners for sync |
+| Hosting | Firebase Hosting | Free `<project>.web.app` URL over HTTPS |
+| Font | Geist (Google Fonts) | Fallback Inter, system sans |
+
+**Hard constraints**
+
+- Spark plan only: no Cloud Functions, no Cloud Storage, no paid APIs. All logic runs in the browser.
+- Only links and my own text are stored. No scraping of Instagram or YouTube.
+- The Firebase web config may live in the repo (it is not a secret); access is controlled by security rules.
+- Must work in iPhone Safari, as an iPhone home-screen web app, and in Android Chrome (installed).
+
+## Data model and security rules
+
+All data sits under the signed-in user: `users/{uid}/boards/{boardId}` and `users/{uid}/items/{itemId}`. Items point to their board by id, so moving an item is a one-field update.
+
+**boards**
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| name | string | Unique per user, case-insensitive |
+| color | string | Hex from the board palette |
+| order | number | Position on Home |
+| createdAt | timestamp | Server timestamp |
+
+**items**
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| url | string | Normalised link (tracking params removed) |
+| source | string | `instagram`, `youtube`, `youtube_short` or `other` |
+| title | string | Mine; if empty, fall back to the shortened URL |
+| note | string | Optional, mine |
+| boardId | string | Board document id |
+| done | boolean | Drives To do / Done |
+| doneAt | timestamp or null | Set when marked done |
+| opened | boolean | True once opened from Later (“Opened” label) |
+| lastOpenedAt | timestamp or null | Last time opened from Later |
+| createdAt | timestamp | Server timestamp; drives Calendar |
+| updatedAt | timestamp | Server timestamp |
+
+**Link rules**
+
+- Source detection: `instagram.com` → instagram; `youtube.com/shorts/…` → youtube\_short; other `youtube.com` or `youtu.be` → youtube; anything else → other.
+- Normalise before saving: strip `utm_*`, `igsh`, `si` and similar tracking parameters.
+- Duplicate check: if the normalised URL already exists, show “Already saved in \<board>” with options to open it or save again.
+- Deleting a board asks first, then either moves its items to another board or deletes them.
+
+**Firestore security rules**
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null
+        && request.auth.uid == uid;
+    }
+  }
+}
+```
+
+Optional extra lock: add `&& request.auth.token.email == "<my Google email>"` so no other Google account can use the app even with its own data.
+
+**Queries and indexes:** board view = items where `boardId == x` ordered by `createdAt` desc; calendar = items with `createdAt` within the month. Create any composite index Firestore asks for in its console error message.
+
+## Screens and behaviour
+
+Four main screens plus a small Settings screen, linked by a floating dark tab bar: Home, Calendar, + (add link) and Settings. The active tab is a light pill with icon and label; the others are dark round buttons.
+
+**Home** (`/`)
+
+- Header: today’s date, large “Later” title, round Search and New board buttons.
+- “Waiting for you” card: total to-do count as a big number, “+N done this week” chip, a bar strip of links saved per day over the last 30 days (today in lime), and a “Start weekly review” button that opens Calendar.
+- Boards grid, two columns: colour dot, to-do count as a big number, board name, done progress bar. Tap opens the board. Last tile is “+ New board”.
+- Search filters items by title and note across all boards, client-side.
+
+**Board** (`/board/:id`)
+
+- Back button, options menu (rename, change colour, delete), board name, “done / total” count.
+- To do / Done switch, then source filter chips: All, Instagram, YouTube, Shorts.
+- Item card: round checkbox on the left (outlined when to do, black with a lime tick when done), source and date line, “Opened” label if opened, title, note, and a black round arrow button that opens the link.
+- Tapping the checkbox toggles `done` immediately, with a short undo toast.
+- Long-press or swipe on a card: move to another board, edit title or note, delete.
+
+**Calendar** (`/calendar`)
+
+- Month grid (Monday first) with a month switcher. Each day with saved items shows up to three dots in board colours. Today has a lime ring; future days are plain.
+- Two stat cards: saved this month (with number of boards) and done this month (with progress bar).
+- Tapping a day lists that day’s items; “See all \<month>” lists the whole month, newest first. Items use the same card, checkbox and open button as Board.
+
+**Save** (`/save`)
+
+- Opens from the share sheet or the + tab. Shows the link with its detected source, Title, optional Note, board chips, inline “+ New board” (name field + Create), and a big “Save to \<board>” button.
+- The last used board is preselected. Save writes the item and returns to Home (or closes, when opened from the iPhone Shortcut) with a “Saved to \<board>” toast.
+
+**Settings** (`/settings`)
+
+- Signed-in account and sign out, manage boards (reorder, rename, colour, delete), export all data as JSON, and the YouTube “open directly” toggle (see Opening links).
+
+## Saving links
+
+Every way of saving ends on the same `/save` page, which reads the link from the query string: `/save?url=…&title=…&text=…`. If the URL is missing, take the first `http(s)` link found in `text` (many apps share the link inside the text). If I’m not signed in, sign in first and then return to the same `/save` URL.
+
+**Android (installed web app)**
+
+The web manifest registers Later as a share target, so it appears in the Android share sheet after installing from Chrome:
+
+```json
+"share_target": {
+  "action": "/save",
+  "method": "GET",
+  "params": { "title": "title", "text": "text", "url": "url" }
+}
+```
+
+**iPhone (Shortcut)**
+
+iOS doesn’t let web apps appear in the share sheet, so a Shortcut does it. Steps to create it in the Shortcuts app:
+
+1. New shortcut, named “Save to Later”. In its details, turn on **Show in Share Sheet** and set it to receive **URLs** and **Text**.
+2. Action **Get URLs from Input** (from Shortcut Input).
+3. Action **Get Item from List**: First Item.
+4. Action **URL Encode** the result.
+5. Action **Open URLs**: `https://<project>.web.app/save?url=` followed by the encoded URL variable.
+
+The page opens in Safari, not the home-screen app, because iOS gives them separate storage. Sign in once in Safari as well as in the home-screen app.
+
+**Manual add**
+
+The + tab opens `/save` with an empty link field and a Paste button.
+
+## Opening links and the done prompt
+
+Opening a link never marks it done. Later records that I opened it, and asks when I come back.
+
+1. Tapping the arrow on an item sets `opened = true` and `lastOpenedAt = now` in Firestore, saves the item id as `lastOpenedId` in local storage, then opens the link.
+2. Open the normal `https://` link in a new tab or window. On iPhone this goes through Safari, which offers “Open in YouTube / Instagram”; that one extra tap is accepted for v1.
+3. When the page becomes visible again (`visibilitychange`), and `lastOpenedId` is set, less than 12 hours old and the item is not done, show a bar above the tab bar: “Done with “\<title>”?” with **Not yet** and **Mark done**.
+4. Either button clears `lastOpenedId`. Mark done sets `done = true` and `doneAt = now`.
+5. The checkbox still works at any time, with or without opening the link.
+
+**Optional: open YouTube directly.** Behind a Settings toggle (off by default), rewrite YouTube links to the `youtube://` scheme on iOS, falling back to the normal link if the app doesn’t open. Test on a real iPhone before turning it on by default. Instagram keeps the normal link.
+
+## Desktop browser
+
+The same app runs in any desktop browser at `https://later-af164.web.app`, signed in with the same Google account and synced live with the phones.
+
+- **Layout (v1):** one content column centred on the page, max width 480 px, with the tab bar floating at the bottom of that column and the ground colour filling the rest. Build every screen responsive (no fixed 390 px widths) so a wider layout can be added later.
+- **Saving:** the + tab with a paste field. Nice-to-have: pressing Ctrl/Cmd+V on Home with a link on the clipboard opens `/save` with it filled in.
+- **Opening:** links open in a new tab (`target="_blank"`, `rel="noopener"`). The done prompt uses the same `visibilitychange` logic when I return to the Later tab.
+- **Installing:** Chrome and Edge offer “Install app” from the web manifest, giving Later its own window and dock or taskbar icon.
+
+**Later (v2)**
+
+- Wide layout at 1024 px and up: boards in a left sidebar, items in a two- or three-column grid.
+- Bookmarklet: a bookmark-bar button that opens the save page for the current tab:
+
+```js
+javascript:window.open('https://later-af164.web.app/save?url='+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title))
+```
+
+## Visual style
+
+A light “soft 3D” look: raised cards and buttons, pressed-in fields and tracks, big bold numbers, black for primary actions and one lime accent. No gradients and no emoji.
+
+| Token | Value | Used for |
+| --- | --- | --- |
+| Ground | #E9E9E6 | Page background |
+| Card | #F8F8F6 | Raised cards |
+| Knob | #FFFFFF | Round buttons, unselected chips |
+| Well | #E2E2DE | Inputs, switches, progress tracks |
+| Ink | #141416 | Primary text, primary buttons, tab bar |
+| Muted text | #5E5E66 | Secondary text (passes 4.5:1 on Ground) |
+| Lime accent | #D6F84C | Ticks, “Opened” label, today, key button highlight |
+| Board palette | #4B4BD8, #E0484D, #0FA08F, #E08A0B, #C83D92 | Board colour dots, progress fills |
+
+**Depth recipes**
+
+```css
+.raise { background:#F8F8F6; border:1px solid rgba(255,255,255,.9);
+  box-shadow: inset 0 1px 0 #fff, 0 16px 30px -18px rgba(24,24,28,.4), 0 2px 6px rgba(24,24,28,.06); }
+.knob  { background:#fff;
+  box-shadow: inset 0 1px 0 #fff, inset 0 -2px 0 rgba(24,24,28,.06), 0 8px 16px -8px rgba(24,24,28,.4), 0 1px 2px rgba(24,24,28,.1); }
+.well  { background:#E2E2DE;
+  box-shadow: inset 0 2px 5px rgba(24,24,28,.14), inset 0 -1px 0 rgba(255,255,255,.9); }
+.ink   { background:#141416;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 12px 24px -12px rgba(0,0,0,.7); }
+```
+
+**Type and shape**
+
+- Geist throughout. Screen titles 40–44 px bold, tracking −0.04em. Big numbers 44–76 px semibold, tracking −0.045em. Body 13–16 px.
+- Radii: cards 22–28 px, chips and buttons fully round, inputs 16 px.
+- Touch targets at least 44 px. Respect reduced-motion settings for any animation.
+- Hide scrollbars inside the app; content scrolls under the floating tab bar with 120 px bottom padding.
+
+## Build phases
+
+Build in six small phases. Finish each one, deploy it, and check it on the real iPhone before starting the next.
+
+1. **Scaffold.** Vite + React + TypeScript project, Firebase SDK with the web config, Firebase Hosting set up, a placeholder Home page deployed.
+   - Check: `https://<project>.web.app` loads on the iPhone and the laptop.
+2. **Core data.** Google sign-in, create/rename/delete boards, add a link manually, board view with To do / Done and the checkbox, Firestore rules deployed.
+   - Check: add a link on the laptop and see it appear on the iPhone within a few seconds; signed out, no data is readable.
+3. **Install and open.** PWA manifest, icons and service worker; opening links; the “Opened” label; the “Done with this?” prompt.
+   - Check: added to the iPhone home screen, it opens full-screen; tapping a YouTube and an Instagram item lands in those apps (via Safari is fine); the prompt shows on return.
+4. **Share flows.** The `/save` page with board chips and inline new board; Android `share_target`; the iPhone Shortcut; duplicate check.
+   - Check: share a reel from Instagram on the iPhone and a YouTube video on Android; each is saved in under 10 seconds.
+5. **Calendar and Home stats.** Calendar month grid with dots, day and month lists, stat cards; Home “Waiting for you” card, bar strip and search.
+   - Check: counts match the items in Firestore; switching months works.
+6. **Polish.** Full soft-3D styling from the Visual style section, empty states, undo toast, Settings with JSON export, offline behaviour.
+   - Check: screens match the mockup; the app opens and shows boards with no network; in a 1440 px desktop browser the layout stays centred and readable.
+
+## Setup and working with Claude Code
+
+About 30 minutes of setup before Phase 1.
+
+- [ ] Firebase project created on the free Spark plan (no billing account)
+- [ ] Authentication → Google sign-in enabled
+- [ ] Firestore database created in production mode (a nearby region such as asia-south1)
+- [ ] Web app registered and its config snippet copied
+- [ ] Node.js LTS installed, Firebase CLI installed (`npm install -g firebase-tools`) and `firebase login` done
+- [ ] Claude Code installed and signed in
+- [ ] GitHub repo cloned locally
+
+**Using this spec with Claude Code**
+
+1. Export this doc as Markdown and save it in the repo as `docs/SPEC.md`.
+2. Add a short `CLAUDE.md`: “Read docs/SPEC.md. Spark plan only: no Cloud Functions, no Cloud Storage. Build one phase at a time and stop for me to test.”
+3. Start each phase with a prompt like: “Implement Phase 2 from docs/SPEC.md. Show me the plan first, then build it, deploy to Firebase Hosting and tell me what to test.”
+4. After testing, commit, then move to the next phase.
