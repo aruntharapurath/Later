@@ -59,6 +59,21 @@ export function sortForBoard(items: Item[]): Item[] {
   })
 }
 
+/** How often a link was opened. Before opens were counted Later only knew whether it had been: that is 1. */
+export const opensOf = (item: Item): number => item.openCount ?? (item.opened ? 1 : 0)
+
+/** "Most opened" order for collections: pinned first, then most opens, latest opened, newest saved. */
+export function sortByOpens(items: Item[]): Item[] {
+  const time = (d: Date | null) => d?.getTime() ?? 0
+  const ordered = sortForBoard(items)
+  return [
+    ...ordered.filter((i) => i.pinned),
+    ...ordered
+      .filter((i) => !i.pinned)
+      .sort((a, b) => opensOf(b) - opensOf(a) || time(b.lastOpenedAt) - time(a.lastOpenedAt)),
+  ]
+}
+
 /** Items whose title (or link, when untitled), note and tags contain every word of the query. */
 export function searchItems(items: Item[], query: string, titleOf: (item: Item) => string, tagText: (item: Item) => string): Item[] {
   const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean)

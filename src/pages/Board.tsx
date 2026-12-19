@@ -3,15 +3,16 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import BoardFormSheet from '../components/BoardFormSheet'
 import DeleteBoardSheet from '../components/DeleteBoardSheet'
 import EmptyState from '../components/EmptyState'
-import { IconBack, IconCheck, IconDown, IconMore, IconPlus } from '../components/Icons'
+import { IconBack, IconCheck, IconDown, IconMore, IconPlus, IconSort } from '../components/Icons'
+import ChipMenu from '../components/ChipMenu'
 import GroupBadge from '../components/GroupIcon'
 import ItemCard from '../components/ItemCard'
 import TagsSheet from '../components/TagsSheet'
 import { useStore } from '../data/store'
 import { isCollection } from '../lib/boards'
-import { readBoardView, saveBoardView, type BoardView } from '../lib/boardView'
+import { readBoardView, saveBoardView, type BoardSort, type BoardView } from '../lib/boardView'
 import { groupOf } from '../lib/groups'
-import { sortForBoard } from '../lib/stats'
+import { sortByOpens, sortForBoard } from '../lib/stats'
 import { tagsByUse, tagsOf } from '../lib/tags'
 import type { Source } from '../lib/types'
 
@@ -29,6 +30,11 @@ type SheetKind = 'edit' | 'delete' | 'tags'
 
 const NO_TAG = 'none'
 
+const SORTS: { value: BoardSort; label: string }[] = [
+  { value: 'newest', label: 'Newest' },
+  { value: 'opened', label: 'Most opened' },
+]
+
 export default function BoardPage() {
   const { id } = useParams()
   const [params] = useSearchParams()
@@ -38,7 +44,6 @@ export default function BoardPage() {
   const [filter, setFilter] = useState<Filter>('all')
   const [tagId, setTagId] = useState<string | null>(null)
   const [view, setView] = useState<BoardView>(() => readBoardView(id ?? ''))
-  const [sourceOpen, setSourceOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [sheet, setSheet] = useState<SheetKind | null>(null)
 
@@ -71,9 +76,11 @@ export default function BoardPage() {
   const showDone = !collection && tab === 'done'
   const inTab = collection ? boardItems : boardItems.filter((i) => i.done === showDone)
   const filtered = inTab.filter((i) => filter === 'all' || i.source === filter)
-  const sorted =
-    showDone
-      ? filtered.sort((a, b) => (b.doneAt?.getTime() ?? 0) - (a.doneAt?.getTime() ?? 0))
+  const byOpens = collection && view.sort === 'opened'
+  const sorted = showDone
+    ? filtered.sort((a, b) => (b.doneAt?.getTime() ?? 0) - (a.doneAt?.getTime() ?? 0))
+    : byOpens
+      ? sortByOpens(filtered)
       : sortForBoard(filtered)
 
   // Tags: chips filter the list, or Group by tag splits it into sections. Never both.
@@ -102,6 +109,15 @@ export default function BoardPage() {
   const backTo = group ? `/group/${group.id}` : '/'
 
   const filterLabel = filter === 'all' ? 'All sources' : FILTERS.find((f) => f.value === filter)!.label
+
+  // Links on a to-do list are opened once and ticked off, so only collections can sort by opens.
+  const canSort = collection && boardItems.length > 1
+  const sortMenu = (iconOnly: boolean) => (
+    <ChipMenu name="Sort" value={view.sort} options={SORTS} active={byOpens} iconOnly={iconOnly} onChange={(sort) => changeView({ ...view, sort })}>
+      <IconSort size={16} />
+      {!iconOnly && SORTS.find((s) => s.value === view.sort)!.label}
+    </ChipMenu>
+  )
 
   const openSheet = (kind: SheetKind) => {
     setMenuOpen(false)
@@ -234,39 +250,18 @@ export default function BoardPage() {
               {grouped && <IconCheck size={14} />}
               Group by tag
             </button>
-            <div className="menu-wrap">
-              <button
-                type="button"
-                className={filter === 'all' ? 'chip chip-sm knob' : 'chip chip-sm ink'}
-                aria-label={`Source: ${filterLabel}`}
-                aria-expanded={sourceOpen}
-                onClick={() => setSourceOpen((o) => !o)}
+            <div className="view-menus">
+              {canSort && sortMenu(true)}
+              <ChipMenu
+                name="Source"
+                value={filter}
+                options={FILTERS.map((f) => (f.value === 'all' ? { ...f, label: 'All sources' } : f))}
+                active={filter !== 'all'}
+                onChange={setFilter}
               >
                 {filterLabel}
                 <IconDown size={14} />
-              </button>
-              {sourceOpen && (
-                <>
-                  <div className="menu-scrim" onClick={() => setSourceOpen(false)} />
-                  <div className="menu raise source-menu" role="menu">
-                    {FILTERS.map((f) => (
-                      <button
-                        key={f.value}
-                        type="button"
-                        role="menuitemradio"
-                        aria-checked={filter === f.value}
-                        onClick={() => {
-                          setFilter(f.value)
-                          setSourceOpen(false)
-                        }}
-                      >
-                        {f.value === 'all' ? 'All sources' : f.label}
-                        {filter === f.value && <IconCheck size={16} />}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
+              </ChipMenu>
             </div>
           </div>
         </>
@@ -285,6 +280,7 @@ export default function BoardPage() {
           ))}
         </div>
       )}
+      {!hasTags && canSort && <div className="view-row">{sortMenu(false)}</div>}
 
       <section className="item-list" aria-label={collection ? 'Links' : showDone ? 'Done' : 'To do'}>
         {grouped

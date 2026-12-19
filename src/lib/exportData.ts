@@ -1,4 +1,5 @@
 import { dayKey } from './dates'
+import { opensOf } from './stats'
 import { tagsOf } from './tags'
 import type { Board, Group, Item } from './types'
 
@@ -36,6 +37,7 @@ export function buildExport(boards: Board[], items: Item[], groups: Group[] = []
         doneAt: iso(i.doneAt),
         opened: i.opened,
         lastOpenedAt: iso(i.lastOpenedAt),
+        openCount: opensOf(i),
         pinned: i.pinned,
         createdAt: iso(i.createdAt),
         updatedAt: iso(i.updatedAt),

@@ -6,6 +6,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  increment,
   onSnapshot,
   orderBy,
   query,
@@ -18,6 +19,7 @@ import {
 } from 'firebase/firestore'
 import { auth, db } from '../firebase'
 import { authErrorMessage } from './auth'
+import { opensOf } from '../lib/stats'
 import { moveTagIds } from '../lib/tags'
 import {
   BOARD_COLORS,
@@ -98,6 +100,9 @@ interface ToastState {
 
 const StoreContext = createContext<Store | null>(null)
 
+/** Opening the same link again within this time doesn't count as another open. */
+const REOPEN_MS = 60_000
+
 const LAST_BOARD_KEY = 'later.lastBoardId'
 export const getLastBoardId = () => localStorage.getItem(LAST_BOARD_KEY)
 export const setLastBoardId = (id: string) => localStorage.setItem(LAST_BOARD_KEY, id)
@@ -148,6 +153,7 @@ function toItem(id: string, d: DocumentData): Item {
     doneAt: toDate(d.doneAt),
     opened: d.opened === true,
     lastOpenedAt: toDate(d.lastOpenedAt),
+    openCount: typeof d.openCount === 'number' ? d.openCount : null,
     pinned: d.pinned === true,
     pinnedAt: toDate(d.pinnedAt),
     createdAt: toDate(d.createdAt),
@@ -378,6 +384,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           doneAt: null,
           opened: false,
           lastOpenedAt: null,
+          openCount: 0,
           pinned: false,
           pinnedAt: null,
           createdAt: serverTimestamp(),
@@ -420,6 +427,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           doneAt: ts(item.doneAt),
           opened: item.opened,
           lastOpenedAt: ts(item.lastOpenedAt),
+          openCount: item.openCount,
           pinned: item.pinned,
           pinnedAt: ts(item.pinnedAt),
           createdAt: ts(item.createdAt) ?? serverTimestamp(),
@@ -427,8 +435,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }).catch(reportWriteError)
       },
       markOpened: (id) => {
+        const item = items.find((i) => i.id === id)
+        // A double tap, or going straight back in, is one open.
+        const again = !!item?.lastOpenedAt && Date.now() - item.lastOpenedAt.getTime() < REOPEN_MS
+        // The first count on an older link also adds the open Later already knew about.
+        const add = item && item.openCount === null ? opensOf(item) + 1 : 1
         updateDoc(doc(itemsCol(), id), {
           opened: true,
+          ...(again ? {} : { openCount: increment(add) }),
           lastOpenedAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         }).catch(reportWriteError)

@@ -78,6 +78,7 @@ All data sits under the signed-in user: `users/{uid}/boards/{boardId}` and `user
 | doneAt | timestamp or null | Set when marked done |
 | opened | boolean | True once opened from Later (“Opened” label) |
 | lastOpenedAt | timestamp or null | Last time opened from Later |
+| openCount | number | Times opened from Later, for sorting only; never shown. Missing on older links: 1 if `opened`, else 0 |
 | createdAt | timestamp | Server timestamp; drives Calendar |
 | updatedAt | timestamp | Server timestamp |
 
@@ -176,7 +177,7 @@ The + tab opens `/save` with an empty link field and a Paste button.
 
 Opening a link never marks it done. Later records that I opened it, and asks when I come back.
 
-1. Tapping the arrow on an item sets `opened = true` and `lastOpenedAt = now` in Firestore, saves the item id as `lastOpenedId` in local storage, then opens the link.
+1. Tapping the arrow on an item sets `opened = true` and `lastOpenedAt = now` in Firestore, adds one to `openCount` (unless it was opened less than a minute ago), saves the item id as `lastOpenedId` in local storage, then opens the link.
 2. Open the normal `https://` link in a new tab or window. On iPhone this goes through Safari, which offers “Open in YouTube / Instagram”; that one extra tap is accepted for v1.
 3. When the page becomes visible again (`visibilitychange`), and `lastOpenedId` is set, less than 12 hours old and the item is not done, show a bar above the tab bar: “Done with “\<title>”?” with **Not yet** and **Mark done**.
 4. Either button clears `lastOpenedId`. Mark done sets `done = true` and `doneAt = now`.
@@ -315,7 +316,7 @@ Build in six small phases. Finish each one, deploy it, and check it on the real 
 6. **Polish.** Full soft-3D styling from the Visual style section, empty states, undo toast, Settings with JSON export, offline behaviour.
    - Check: screens match the mockup; the app opens and shows boards with no network; in a 1440 px desktop browser the layout stays centred and readable.
 
-Phases 1–6 are built. Added since, outside the phases: pin to top, a weekly review screen (`/review`) and board groups (`users/{uid}/groups`, with `groupId` on each board). The app uses only black, white, grey and neon: groups and boards no longer have visible colours, selected chips are black with neon text, and progress bars are neon on black. Their saved colours are kept in the data. Tapping the “Later” title on Home switches a dark look on or off. It is meant to be hidden, so nothing in the app points to it; the choice is remembered on that device.
+Phases 1–6 are built. Added since, outside the phases: pin to top, a weekly review screen (`/review`) and board groups (`users/{uid}/groups`, with `groupId` on each board). The app uses only black, white, grey and neon: groups and boards no longer have visible colours, selected chips are black with neon text, and progress bars are neon on black. Their saved colours are kept in the data. Tapping the “Later” title on Home switches a dark look on or off. It is meant to be hidden, so nothing in the app points to it; the choice is remembered on that device. Collections can be sorted by Newest (the default) or Most opened: pinned links first, then by `openCount`, latest opened and newest. The choice is remembered per board on that device.
 
 7. **Board types.** (Built.) To-do list or Collection for each board, and every count that depends on it. See “Board types”.
    - Check: switch Mobility to a collection. Its checkboxes go, “Waiting for you” drops by its to-do count and the weekly review skips it. Switch it back and anything done is still done.

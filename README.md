@@ -21,7 +21,7 @@ It installs to the home screen on iPhone, Android and desktop, syncs between dev
 </p>
 
 <p align="center">
-  <a href="docs/media/walkthrough.mp4">Watch the walkthrough in higher quality (MP4, 29 seconds)</a>
+  <a href="docs/media/walkthrough.mp4">Watch the walkthrough in higher quality (MP4, 28 seconds)</a>
 </p>
 
 ## Screens

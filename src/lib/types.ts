@@ -64,6 +64,8 @@ export interface Item {
   doneAt: Date | null
   opened: boolean
   lastOpenedAt: Date | null
+  /** Opens from Later, only used for sorting. Null on links from before opens were counted (see opensOf). */
+  openCount: number | null
   /** Pinned links sit at the top of their board's To do list. */
   pinned: boolean
   pinnedAt: Date | null

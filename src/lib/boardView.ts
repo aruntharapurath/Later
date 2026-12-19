@@ -1,7 +1,11 @@
-// How each board was last viewed (Group by tag, open sections). Kept on this device only.
+// How each board was last viewed (sort, Group by tag, open sections). Kept on this device only.
 const key = (boardId: string) => `later.boardView.${boardId}`
 
+export type BoardSort = 'newest' | 'opened'
+
 export interface BoardView {
+  /** Collections only. */
+  sort: BoardSort
   grouped: boolean
   /** Open section ids, or null until a section is first opened or closed. */
   open: string[] | null
@@ -10,9 +14,9 @@ export interface BoardView {
 export function readBoardView(boardId: string): BoardView {
   try {
     const v = JSON.parse(localStorage.getItem(key(boardId)) ?? '{}') as Partial<BoardView>
-    return { grouped: v.grouped === true, open: Array.isArray(v.open) ? v.open.filter((id) => typeof id === 'string') : null }
+    return { sort: v.sort === 'opened' ? 'opened' : 'newest', grouped: v.grouped === true, open: Array.isArray(v.open) ? v.open.filter((id) => typeof id === 'string') : null }
   } catch {
-    return { grouped: false, open: null }
+    return { sort: 'newest', grouped: false, open: null }
   }
 }
 
