@@ -1,12 +1,6 @@
 import { GoogleAuthProvider, signInWithPopup, signInWithRedirect } from 'firebase/auth'
 import { auth } from '../firebase'
-
-function isStandalone(): boolean {
-  return (
-    window.matchMedia('(display-mode: standalone)').matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true
-  )
-}
+import { isStandalone } from '../lib/standalone'
 
 const FALL_BACK_TO_REDIRECT = new Set([
   'auth/popup-blocked',
@@ -37,6 +31,9 @@ export function authErrorMessage(err: unknown): string | null {
       return 'Google sign-in is not enabled. Turn it on in the Firebase console under Authentication → Sign-in method.'
     case 'auth/unauthorized-domain':
       return 'This domain is not authorised for sign-in. Add it in Firebase Authentication → Settings → Authorized domains.'
+    case 'auth/redirect-uri-mismatch':
+    case 'auth/invalid-auth-event':
+      return 'Sign-in in the installed app is not set up yet. Add https://later-af164.web.app/__/auth/handler to the OAuth client’s redirect URIs in the Google Cloud Console.'
     case 'auth/network-request-failed':
       return 'No connection. Check your network and try again.'
     default:

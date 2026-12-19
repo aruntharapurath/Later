@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
+import DonePrompt from './components/DonePrompt'
 import TabBar from './components/TabBar'
 import Toast from './components/Toast'
 import { useStore } from './data/store'
@@ -36,7 +37,10 @@ export default function App() {
         <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      <Toast />
+      <div className="bottom-stack">
+        <Toast />
+        <DonePrompt />
+      </div>
       <TabBar />
     </div>
   )

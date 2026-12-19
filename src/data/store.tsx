@@ -43,6 +43,7 @@ interface Store {
   deleteBoard: (id: string, moveTo: string | null) => void
   addItem: (item: NewItem) => string
   setDone: (id: string, done: boolean) => void
+  markOpened: (id: string) => void
   signOut: () => Promise<void>
 }
 
@@ -220,6 +221,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         updateDoc(doc(itemsCol(), id), {
           done,
           doneAt: done ? serverTimestamp() : null,
+          updatedAt: serverTimestamp(),
+        }).catch(reportWriteError)
+      },
+      markOpened: (id) => {
+        updateDoc(doc(itemsCol(), id), {
+          opened: true,
+          lastOpenedAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         }).catch(reportWriteError)
       },
