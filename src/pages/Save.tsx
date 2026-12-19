@@ -1,24 +1,39 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { IconBack, IconPlus } from '../components/Icons'
+import { IconBack, IconCheck, IconPlus } from '../components/Icons'
 import { getLastBoardId, setLastBoardId, useStore } from '../data/store'
-import { detectSource, extractUrl, normalizeUrl } from '../lib/links'
-import { SOURCE_LABEL } from '../lib/types'
+import { formatDayMonth } from '../lib/dates'
+import { cleanSharedTitle, detectSource, extractUrl, linkKey, normalizeUrl, shortUrl } from '../lib/links'
+import { isStandalone } from '../lib/standalone'
+import { SOURCE_LABEL, type Board } from '../lib/types'
 
+/**
+ * Every way of saving ends here: /save?url=…&title=…&text=…
+ * (Android share target, iPhone Shortcut, bookmarklet, or the + tab with an empty link).
+ */
 export default function Save() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
-  const { boards, dataReady, addItem, createBoard, boardNameTaken, nextBoardColor, showToast } = useStore()
+  const { boards, items, dataReady, addItem, createBoard, boardNameTaken, nextBoardColor, showToast } = useStore()
 
-  const sharedUrl = params.get('url') || extractUrl(params.get('text') ?? '') || ''
-  const sharedTitle = params.get('title') ?? ''
-  const [link, setLink] = useState(sharedUrl)
-  const [title, setTitle] = useState(sharedTitle && sharedTitle !== sharedUrl ? sharedTitle : '')
+  const shared = useMemo(() => {
+    const rawUrl = params.get('url') ?? ''
+    const text = params.get('text') ?? ''
+    const rawTitle = params.get('title') ?? ''
+    // Many apps put the link inside the shared text instead of the url field.
+    const url = extractUrl(rawUrl) || extractUrl(text) || extractUrl(rawTitle) || rawUrl.trim()
+    return { url, title: cleanSharedTitle(rawTitle, url) }
+  }, [params])
+  const fromShare = shared.url !== ''
+
+  const [link, setLink] = useState(shared.url)
+  const [title, setTitle] = useState(shared.title)
   const [note, setNote] = useState('')
   const [boardId, setBoardId] = useState<string>(params.get('board') ?? getLastBoardId() ?? '')
   const [newOpen, setNewOpen] = useState(false)
   const [newName, setNewName] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [saved, setSaved] = useState<{ board: Board; title: string } | null>(null)
 
   // Fall back to the first board when the preselected one doesn't exist.
   useEffect(() => {
@@ -29,6 +44,13 @@ export default function Save() {
   const normalized = normalizeUrl(link)
   const source = normalized ? detectSource(normalized) : null
   const showNewBoard = newOpen || (dataReady && boards.length === 0)
+
+  const duplicate = useMemo(() => {
+    if (!normalized) return undefined
+    const key = linkKey(normalized)
+    return items.find((i) => linkKey(i.url) === key)
+  }, [normalized, items])
+  const duplicateBoard = duplicate ? boards.find((b) => b.id === duplicate.boardId) : undefined
 
   const paste = async () => {
     try {
@@ -56,8 +78,36 @@ export default function Save() {
     if (!board) return setError('Choose or create a board.')
     addItem({ url: normalized, source: detectSource(normalized), title, note, boardId: board.id })
     setLastBoardId(board.id)
+
+    // Opened from the iPhone Shortcut or the bookmarklet (a browser tab, not the app):
+    // confirm on the spot, and close the tab where the browser allows it.
+    if (fromShare && !isStandalone()) {
+      setSaved({ board, title: title.trim() || shortUrl(normalized) })
+      window.setTimeout(() => window.close(), 1200)
+      return
+    }
     showToast(`Saved to ${board.name}`)
     navigate('/', { replace: true })
+  }
+
+  if (saved) {
+    return (
+      <main className="screen saved">
+        <div className="saved-mark ink" aria-hidden="true">
+          <IconCheck size={36} />
+        </div>
+        <h1 className="screen-title">Saved</h1>
+        <p className="saved-board">
+          <span className="board-dot" style={{ background: saved.board.color }} aria-hidden="true" />
+          {saved.board.name}
+        </p>
+        <p className="saved-title">{saved.title}</p>
+        <p className="muted">Go back to the app you shared from, or close this tab.</p>
+        <Link to="/" replace className="btn knob">
+          Open Later
+        </Link>
+      </main>
+    )
   }
 
   return (
@@ -67,7 +117,7 @@ export default function Save() {
           <IconBack size={22} />
         </Link>
       </div>
-      <h1 className="screen-title">Add link</h1>
+      <h1 className="screen-title">{fromShare ? 'Save link' : 'Add link'}</h1>
 
       <form className="form" onSubmit={save}>
         <label className="field">
@@ -79,7 +129,7 @@ export default function Save() {
               inputMode="url"
               placeholder="https://"
               value={link}
-              autoFocus={!sharedUrl}
+              autoFocus={!fromShare}
               onChange={(e) => {
                 setLink(e.target.value)
                 setError(null)
@@ -92,6 +142,19 @@ export default function Save() {
           <span className="field-hint">{source ? SOURCE_LABEL[source] : link ? 'Not a valid link yet' : ' '}</span>
         </label>
 
+        {duplicate && (
+          <div className="notice raise" role="status">
+            <p>
+              <strong>Already saved</strong> in {duplicateBoard?.name ?? 'a board'}
+              {duplicate.createdAt && ` on ${formatDayMonth(duplicate.createdAt)}`}
+              {duplicate.done && ', marked done'}.
+            </p>
+            <Link className="btn knob" to={`/board/${duplicate.boardId}${duplicate.done ? '?show=done' : ''}`}>
+              Open it
+            </Link>
+          </div>
+        )}
+
         <label className="field">
           <span className="field-label">Title</span>
           <input
@@ -99,6 +162,7 @@ export default function Save() {
             value={title}
             maxLength={200}
             placeholder="Why you saved it"
+            autoFocus={fromShare}
             onChange={(e) => setTitle(e.target.value)}
           />
         </label>
@@ -159,7 +223,7 @@ export default function Save() {
 
         <button type="submit" className="btn btn-big ink" disabled={!normalized || !board}>
           {board && <span className="board-dot small" style={{ background: board.color }} aria-hidden="true" />}
-          {board ? `Save to ${board.name}` : 'Save'}
+          {board ? `${duplicate ? 'Save again to' : 'Save to'} ${board.name}` : 'Save'}
         </button>
       </form>
     </main>

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import BoardFormSheet from '../components/BoardFormSheet'
 import DeleteBoardSheet from '../components/DeleteBoardSheet'
 import { IconBack, IconMore } from '../components/Icons'
@@ -19,9 +19,10 @@ type SheetKind = 'rename' | 'colour' | 'delete'
 
 export default function BoardPage() {
   const { id } = useParams()
+  const [params] = useSearchParams()
   const navigate = useNavigate()
   const { boards, items, dataReady } = useStore()
-  const [tab, setTab] = useState<'todo' | 'done'>('todo')
+  const [tab, setTab] = useState<'todo' | 'done'>(params.get('show') === 'done' ? 'done' : 'todo')
   const [filter, setFilter] = useState<Filter>('all')
   const [menuOpen, setMenuOpen] = useState(false)
   const [sheet, setSheet] = useState<SheetKind | null>(null)

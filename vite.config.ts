@@ -19,6 +19,12 @@ export default defineConfig({
         display: 'standalone',
         background_color: '#E9E9E6',
         theme_color: '#E9E9E6',
+        // Puts Later in the Android share sheet once installed from Chrome.
+        share_target: {
+          action: '/save',
+          method: 'GET',
+          params: { title: 'title', text: 'text', url: 'url' },
+        },
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },

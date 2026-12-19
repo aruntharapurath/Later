@@ -44,6 +44,40 @@ export function detectSource(raw: string): Source {
   return 'other'
 }
 
+const INSTAGRAM_KINDS = ['reel', 'reels', 'p', 'tv']
+
+/**
+ * Key that is equal for two links to the same thing, used for the duplicate check:
+ * youtu.be/ID, youtube.com/watch?v=ID and youtube.com/shorts/ID all match, and so do
+ * Instagram /reel/ID and /username/reel/ID.
+ */
+export function linkKey(raw: string): string {
+  const url = parse(normalizeUrl(raw) ?? raw)
+  if (!url) return raw.trim()
+  const host = url.hostname.toLowerCase().replace(/^(www|m)\./, '')
+  const parts = url.pathname.split('/').filter(Boolean)
+
+  if (host === 'youtu.be' && parts[0]) return `youtube:${parts[0]}`
+  if (host === 'youtube.com' || host.endsWith('.youtube.com')) {
+    const v = url.searchParams.get('v')
+    if (v) return `youtube:${v}`
+    if (['shorts', 'live', 'embed'].includes(parts[0]) && parts[1]) return `youtube:${parts[1]}`
+  }
+  if (host === 'instagram.com') {
+    const i = parts.findIndex((p) => INSTAGRAM_KINDS.includes(p))
+    if (i >= 0 && parts[i + 1]) return `instagram:${parts[i + 1]}`
+  }
+  return `${host}${url.pathname.replace(/\/+$/, '')}${url.search}`
+}
+
+/** Title shared by another app, minus boilerplate such as Watch "…" on YouTube. */
+export function cleanSharedTitle(title: string, url: string): string {
+  const t = title.trim()
+  if (!t || t === url || extractUrl(t)) return ''
+  const youtube = t.match(/^Watch\s+["“](.+)["”]\s+on YouTube$/i)
+  return (youtube ? youtube[1] : t).trim()
+}
+
 /** Short readable form of a link, used when an item has no title. */
 export function shortUrl(raw: string): string {
   const url = parse(raw)
