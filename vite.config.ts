@@ -5,6 +5,15 @@ import { VitePWA } from 'vite-plugin-pwa'
 export default defineConfig({
   plugins: [
     react(),
+    {
+      // Without the key the build would succeed but the app couldn't sign in, so stop here instead.
+      name: 'require-firebase-key',
+      configResolved(config) {
+        if (config.command === 'build' && !config.env.VITE_FIREBASE_API_KEY) {
+          throw new Error('VITE_FIREBASE_API_KEY is missing. Add it to .env.local (see .env.example).')
+        }
+      },
+    },
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'auto',

@@ -11,9 +11,10 @@ const HOSTING_DOMAIN = 'later-af164.web.app'
 const authDomain =
   isStandalone() && window.location.hostname === HOSTING_DOMAIN ? HOSTING_DOMAIN : 'later-af164.firebaseapp.com'
 
-// Firebase web config is not a secret; access is controlled by security rules (see docs/SPEC.md).
+// The API key comes from .env.local here, or the VITE_FIREBASE_API_KEY secret in GitHub Actions.
+// It still ends up in the built app: access is controlled by security rules (see docs/SPEC.md).
 const firebaseConfig = {
-  apiKey: 'AIzaSyB8vukhcyqcqa62haun6tSOwfenGhmVgLQ',
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain,
   projectId: 'later-af164',
   storageBucket: 'later-af164.firebasestorage.app',
