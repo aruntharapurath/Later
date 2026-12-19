@@ -178,6 +178,9 @@ a { color: inherit; text-decoration: none; }
   font-size: 14px; font-weight: 500;
 }
 .chip-sm { min-height: 36px; font-size: 13px; }
+/* Five filters on one row, down to a 360 px wide phone. */
+.source-chips { gap: 6px; }
+.source-chips .chip { padding: 0 clamp(7px, calc((100vw - 290px) / 10), 14px); }
 .chip-dashed { border: 1.5px dashed #a9a9a2; font-weight: 600; color: var(--muted-2); }
 
 /* Items */
@@ -199,6 +202,8 @@ a { color: inherit; text-decoration: none; }
 .label-lime { background: var(--lime); color: var(--ink); border-radius: 6px; padding: 2px 6px; font-size: 10px; letter-spacing: 0.04em; }
 .item-title { font-size: 16px; font-weight: 600; line-height: 21px; letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .item-done .item-title { color: #6e6e76; }
+/* No checkbox (collections): line the text up with the card padding. */
+.item-plain { padding-left: 20px; }
 .item-note { font-size: 13px; line-height: 18px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
 .sr-focusable { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .sr-focusable:focus-visible {

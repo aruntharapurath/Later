@@ -95,8 +95,8 @@ export default function GroupPage() {
           </h1>
         </div>
         <p className="board-count">
-          <span className="num">{stats.todo}</span>
-          <span className="muted">to do</span>
+          <span className="num">{stats.tracksDone ? stats.todo : stats.links}</span>
+          <span className="muted">{stats.tracksDone ? 'to do' : stats.links === 1 ? 'link' : 'links'}</span>
         </p>
       </header>
 

@@ -1,5 +1,6 @@
 import { useState, type MouseEvent } from 'react'
 import { useStore } from '../data/store'
+import { isCollection } from '../lib/boards'
 import { formatDayMonth } from '../lib/dates'
 import { getOpenYouTubeApp, isIOS } from '../lib/device'
 import { rememberOpened } from '../lib/lastOpened'
@@ -15,9 +16,12 @@ import SourceIcon from './SourceIcon'
  * Pass `board` where items from several boards are listed together.
  */
 export default function ItemCard({ item, board }: { item: Item; board?: Board }) {
-  const { setDone, markOpened, showToast } = useStore()
+  const { boards, setDone, markOpened, showToast } = useStore()
   const [editing, setEditing] = useState(false)
   const press = useLongPress(() => setEditing(true))
+  // Links in a collection are never ticked off, so they have no checkbox and never look done.
+  const collection = isCollection(boards.find((b) => b.id === item.boardId))
+  const done = item.done && !collection
   const title = item.title || shortUrl(item.url)
 
   const toggle = () => {
@@ -32,7 +36,7 @@ export default function ItemCard({ item, board }: { item: Item; board?: Board })
   // Opening never marks done: record the open, and ask on return (see DonePrompt).
   const open = (e: MouseEvent<HTMLAnchorElement>) => {
     markOpened(item.id)
-    if (!item.done) rememberOpened(item.id)
+    if (!item.done && !collection) rememberOpened(item.id)
 
     // Optional (Settings): on iPhone, jump straight into the YouTube app, falling back to the web link.
     const appUrl = getOpenYouTubeApp() && isIOS() ? youtubeAppUrl(item.url) : null
@@ -48,23 +52,25 @@ export default function ItemCard({ item, board }: { item: Item; board?: Board })
 
   return (
     <>
-      <article className={item.done ? 'item raise item-done' : 'item raise'} {...press}>
-        <button
-          type="button"
-          role="checkbox"
-          aria-checked={item.done}
-          aria-label={item.done ? `Mark “${title}” as to do` : `Mark “${title}” as done`}
-          className="check"
-          onClick={toggle}
-        >
-          {item.done ? (
-            <span className="check-on ink">
-              <IconCheck size={16} />
-            </span>
-          ) : (
-            <span className="check-off knob" />
-          )}
-        </button>
+      <article className={['item raise', done && 'item-done', collection && 'item-plain'].filter(Boolean).join(' ')} {...press}>
+        {!collection && (
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={item.done}
+            aria-label={item.done ? `Mark “${title}” as to do` : `Mark “${title}” as done`}
+            className="check"
+            onClick={toggle}
+          >
+            {item.done ? (
+              <span className="check-on ink">
+                <IconCheck size={16} />
+              </span>
+            ) : (
+              <span className="check-off knob" />
+            )}
+          </button>
+        )}
         <div className="item-body">
           <p className="item-meta">
             <SourceIcon source={item.source} />
@@ -77,8 +83,8 @@ export default function ItemCard({ item, board }: { item: Item; board?: Board })
             <span>
               {SOURCE_LABEL[item.source]} · {formatDayMonth(item.createdAt)}
             </span>
-            {item.opened && !item.done && <span className="label-lime">Opened</span>}
-            {item.pinned && !item.done && (
+            {item.opened && !done && <span className="label-lime">Opened</span>}
+            {item.pinned && !done && (
               <span className="label-pin">
                 <IconPin size={11} />
                 Pinned

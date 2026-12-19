@@ -4,6 +4,7 @@ import EmptyState from '../components/EmptyState'
 import { IconArrow, IconCheck, IconClose, IconNext, IconPin, IconTrash } from '../components/Icons'
 import SourceIcon from '../components/SourceIcon'
 import { useStore } from '../data/store'
+import { trackedItems } from '../lib/boards'
 import { addDays, formatDayMonth, startOfDay } from '../lib/dates'
 import { rememberOpened } from '../lib/lastOpened'
 import { shortUrl } from '../lib/links'
@@ -27,7 +28,9 @@ type Outcome = 'done' | 'kept' | 'deleted'
  * The queue is fixed when the review starts, so cards don't jump while you work through them.
  */
 export default function Review() {
-  const { items, boards, dataReady, setDone, deleteItem, restoreItem, updateItem, markOpened, showToast } = useStore()
+  const { items: allItems, boards, dataReady, setDone, deleteItem, restoreItem, updateItem, markOpened, showToast } = useStore()
+  // Collections are skipped: there is nothing to finish in them.
+  const items = trackedItems(allItems, boards)
   const [scope, setScope] = useState<'week' | 'all'>('week')
   const [queue, setQueue] = useState<string[] | null>(null)
   const [index, setIndex] = useState(0)

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useStore } from '../data/store'
-import type { Board } from '../lib/types'
+import type { Board, BoardKind } from '../lib/types'
+import BoardKindPicker from './BoardKindPicker'
 import ColorPicker from './ColorPicker'
 import { GroupChoicePicker, useResolveGroup, type GroupChoice } from './GroupPickers'
 import Sheet from './Sheet'
@@ -19,6 +20,7 @@ export default function BoardFormSheet({ board, title, defaultGroupId = null, on
   const resolveGroup = useResolveGroup()
   const [name, setName] = useState(board?.name ?? '')
   const [color, setColor] = useState(board?.color ?? nextBoardColor())
+  const [kind, setKind] = useState<BoardKind>(board?.kind ?? 'todo')
   const startGroup = board ? board.groupId : defaultGroupId
   const [group, setGroup] = useState<GroupChoice>({
     kind: 'existing',
@@ -34,9 +36,9 @@ export default function BoardFormSheet({ board, title, defaultGroupId = null, on
     const resolved = resolveGroup(group)
     if ('error' in resolved) return setError(resolved.error)
     if (board) {
-      updateBoard(board.id, { name: trimmed, color, groupId: resolved.id })
+      updateBoard(board.id, { name: trimmed, color, groupId: resolved.id, kind })
     } else {
-      onCreated?.(createBoard(trimmed, color, resolved.id))
+      onCreated?.(createBoard(trimmed, color, resolved.id, kind))
     }
     onClose()
   }
@@ -57,6 +59,7 @@ export default function BoardFormSheet({ board, title, defaultGroupId = null, on
             }}
           />
         </label>
+        <BoardKindPicker value={kind} onChange={setKind} />
         <div className="field">
           <span className="field-label">Colour</span>
           <ColorPicker value={color} onChange={setColor} />

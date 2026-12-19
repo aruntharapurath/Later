@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../data/store'
+import { isCollection } from '../lib/boards'
 import { clearLastOpened, readLastOpened } from '../lib/lastOpened'
 import { shortUrl } from '../lib/links'
 import { IconCheck } from './Icons'
 
 /** "Done with …?" card, shown when coming back to Later after opening a link. */
 export default function DonePrompt() {
-  const { items, dataReady, setDone, showToast } = useStore()
+  const { items, boards, dataReady, setDone, showToast } = useStore()
   const [pendingId, setPendingId] = useState<string | null>(() => readLastOpened())
 
   useEffect(() => {
@@ -25,15 +26,18 @@ export default function DonePrompt() {
 
   const item = pendingId ? items.find((i) => i.id === pendingId) : undefined
 
+  // Collections have no done, so never ask (the link may have moved there since it was opened).
+  const settled = !item || item.done || isCollection(boards.find((b) => b.id === item.boardId))
+
   // Forget items that were deleted or already marked done elsewhere.
   useEffect(() => {
-    if (pendingId && dataReady && (!item || item.done)) {
+    if (pendingId && dataReady && settled) {
       clearLastOpened()
       setPendingId(null)
     }
-  }, [pendingId, dataReady, item])
+  }, [pendingId, dataReady, settled])
 
-  if (!item || item.done) return null
+  if (!item || settled) return null
 
   const answer = (done: boolean) => {
     clearLastOpened()

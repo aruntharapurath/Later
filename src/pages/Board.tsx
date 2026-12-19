@@ -6,6 +6,7 @@ import EmptyState from '../components/EmptyState'
 import { IconBack, IconMore } from '../components/Icons'
 import ItemCard from '../components/ItemCard'
 import { useStore } from '../data/store'
+import { isCollection } from '../lib/boards'
 import { groupOf } from '../lib/groups'
 import { sortForBoard } from '../lib/stats'
 import { GROUP_COLORS, type Source } from '../lib/types'
@@ -16,6 +17,8 @@ const FILTERS: Array<{ value: Filter; label: string }> = [
   { value: 'instagram', label: 'Instagram' },
   { value: 'youtube', label: 'YouTube' },
   { value: 'youtube_short', label: 'Shorts' },
+  // Everything else: articles, PDFs, any other site.
+  { value: 'other', label: 'Others' },
 ]
 
 type SheetKind = 'edit' | 'delete'
@@ -54,10 +57,13 @@ export default function BoardPage() {
 
   const boardItems = items.filter((i) => i.boardId === board.id)
   const doneCount = boardItems.filter((i) => i.done).length
-  const inTab = boardItems.filter((i) => i.done === (tab === 'done'))
+  // A collection is one list: each link keeps its done value, but nothing here uses it.
+  const collection = isCollection(board)
+  const showDone = !collection && tab === 'done'
+  const inTab = collection ? boardItems : boardItems.filter((i) => i.done === showDone)
   const filtered = inTab.filter((i) => filter === 'all' || i.source === filter)
   const visible =
-    tab === 'done'
+    showDone
       ? filtered.sort((a, b) => (b.doneAt?.getTime() ?? 0) - (a.doneAt?.getTime() ?? 0))
       : sortForBoard(filtered)
 
@@ -106,7 +112,7 @@ export default function BoardPage() {
               <div className="menu-scrim" onClick={() => setMenuOpen(false)} />
               <div className="menu raise" role="menu">
                 <button role="menuitem" type="button" onClick={() => openSheet('edit')}>
-                  Edit name, colour or group
+                  Edit board
                 </button>
                 <button role="menuitem" type="button" className="menu-danger" onClick={() => openSheet('delete')}>
                   Delete board
@@ -135,27 +141,29 @@ export default function BoardPage() {
           <h1 className="screen-title">{board.name}</h1>
         </div>
         <p className="board-count">
-          <span className="num">{doneCount}</span>
-          <span className="muted">/ {boardItems.length} done</span>
+          <span className="num">{collection ? boardItems.length : doneCount}</span>
+          <span className="muted">{!collection ? `/ ${boardItems.length} done` : boardItems.length === 1 ? 'link' : 'links'}</span>
         </p>
       </header>
 
-      <div className="segmented well" role="tablist" aria-label="Show">
-        {(['todo', 'done'] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            role="tab"
-            aria-selected={tab === t}
-            className={tab === t ? 'segment knob' : 'segment'}
-            onClick={() => setTab(t)}
-          >
-            {t === 'todo' ? `To do · ${boardItems.length - doneCount}` : `Done · ${doneCount}`}
-          </button>
-        ))}
-      </div>
+      {!collection && (
+        <div className="segmented well" role="tablist" aria-label="Show">
+          {(['todo', 'done'] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              aria-selected={tab === t}
+              className={tab === t ? 'segment knob' : 'segment'}
+              onClick={() => setTab(t)}
+            >
+              {t === 'todo' ? `To do · ${boardItems.length - doneCount}` : `Done · ${doneCount}`}
+            </button>
+          ))}
+        </div>
+      )}
 
-      <div className="chips" role="group" aria-label="Filter by source">
+      <div className="chips source-chips" role="group" aria-label="Filter by source">
         {FILTERS.map((f) => (
           <button
             key={f.value}
@@ -169,7 +177,7 @@ export default function BoardPage() {
         ))}
       </div>
 
-      <section className="item-list" aria-label={tab === 'todo' ? 'To do' : 'Done'}>
+      <section className="item-list" aria-label={collection ? 'Links' : showDone ? 'Done' : 'To do'}>
         {visible.map((item) => (
           <ItemCard key={item.id} item={item} />
         ))}

@@ -60,6 +60,8 @@ All data sits under the signed-in user: `users/{uid}/boards/{boardId}` and `user
 | name | string | Unique per user, case-insensitive |
 | color | string | Hex from the board palette |
 | order | number | Position on Home |
+| kind | string | Phase 7. `todo` or `collection`; missing means `todo` |
+| tags | array | Phase 8. `{ id, name }` for each tag on this board; missing means none |
 | createdAt | timestamp | Server timestamp |
 
 **items**
@@ -71,6 +73,7 @@ All data sits under the signed-in user: `users/{uid}/boards/{boardId}` and `user
 | title | string | Mine; if empty, fall back to the shortened URL |
 | note | string | Optional, mine |
 | boardId | string | Board document id |
+| tagIds | array of strings | Phase 8. Ids from the board’s `tags`; missing means none |
 | done | boolean | Drives To do / Done |
 | doneAt | timestamp or null | Set when marked done |
 | opened | boolean | True once opened from Later (“Opened” label) |
@@ -117,7 +120,7 @@ Four main screens plus a small Settings screen, linked by a floating dark tab ba
 **Board** (`/board/:id`)
 
 - Back button, options menu (rename, change colour, delete), board name, “done / total” count.
-- To do / Done switch, then source filter chips: All, Instagram, YouTube, Shorts.
+- To do / Done switch, then source filter chips: All, Instagram, YouTube, Shorts, Others (any other link, such as an article or a PDF).
 - Item card: round checkbox on the left (outlined when to do, black with a lime tick when done), source and date line, “Opened” label if opened, title, note, and a black round arrow button that opens the link.
 - Tapping the checkbox toggles `done` immediately, with a short undo toast.
 - Long-press or swipe on a card: move to another board, edit title or note, delete.
@@ -234,6 +237,66 @@ A light “soft 3D” look: raised cards and buttons, pressed-in fields and trac
 - Touch targets at least 44 px. Respect reduced-motion settings for any animation.
 - Hide scrollbars inside the app; content scrolls under the floating tab bar with 120 px bottom padding.
 
+## Board types (Phase 7)
+
+Some boards are worked through (AI, PC). Others are kept to come back to (Mobility, Recipes), and “done” means nothing there. Each board is one of two types:
+
+| | To-do list | Collection |
+| --- | --- | --- |
+| Board page | To do / Done switch, round checkboxes | One list, no switch or checkboxes |
+| Order | To do: pinned, then newest. Done: last done first | Pinned, then newest |
+| Count in the header | “2 / 6 done” | “24 links” |
+| Board tile | To-do count and progress bar | Number of links, no progress bar |
+| Settings row | “4 to do · 2 done” | “24 links” |
+| “Waiting for you” and “done this week” on Home | Counted | Not counted |
+| 30-day strip on Home | Counted | Counted (it shows saves) |
+| Weekly review | Included | Skipped |
+| “Done with …?” prompt | Shown on return | Never shown |
+| Calendar: days, dots, “Saved in” | Counted | Counted |
+| Calendar: “Done in” and its progress bar | Counted | Not counted |
+| Search, pins, “Opened” label, export | Yes | Yes |
+
+**Choosing the type**
+
+- The board form (new and edit) has a “Type” choice with two options: **To-do list** (“Tick links off as you finish them”) and **Collection** (“Keep links to come back to”). New boards start as To-do list. The inline new-board panel on the save screen has the same choice.
+- The options menu item becomes “Edit board”.
+- Existing boards have no `kind`, so they stay to-do lists until changed. No data migration.
+
+**Rules**
+
+- Changing the type never changes a link. `done` and `doneAt` are kept but ignored while the board is a collection, and come back if it becomes a to-do list again.
+- Links in a collection have no checkbox anywhere, including Calendar and search results, and are never dimmed as done.
+- Moving a link keeps its `done` value; the new board’s type decides whether it shows.
+- Group card and group page: the to-do count and progress bar use only the group’s to-do lists. A group with only collections shows its number of links and no progress bar.
+- The “Already saved” notice on the save screen doesn’t mention done for a link in a collection, and opens the board without the Done view.
+- The export includes each board’s `kind`.
+
+## Tags (Phase 8)
+
+Tags split a growing board into areas, such as Hips, Lower body and Back on Mobility. They belong to one board and work on both board types. A link can have several.
+
+**On the board**
+
+- A row of tag chips: All, then the board’s tags with their link counts, most used first, then “+” to add one. One chip is active at a time. Counts follow the current To do / Done view and source filter.
+- The chip row appears once the board has a tag. Until then the board looks as it does now, and the options menu has “Add tags”.
+- With tags, the source filter (Instagram, YouTube, Shorts, Others) moves into one small button, so there is only one row of chips.
+- **Group by tag** switch: collapsible sections, one per tag with its count, then “No tag”. A link with two tags appears in both sections and is still one link. The switch and the open sections are remembered per board on this device.
+- Cards show their tags as small labels. All tags use the board’s colour; tags have no colour of their own.
+
+**Adding tags to links**
+
+- The save screen and the edit sheet show the chosen board’s tags as chips, plus “+ New tag”. Tags are optional.
+- On the save screen, a tag is preselected when its name is in the title. Matching ignores case and a final “s” (“hip” matches Hips) and uses whole words only. No AI and no synonyms. A preselected tag can be tapped off, and stays off.
+
+**Rules**
+
+- Tag names are unique within a board, ignoring case, up to 24 characters.
+- “Manage tags” in the options menu renames and deletes. Deleting a tag asks first, removes it from its links and never deletes a link.
+- Moving a link to another board keeps the tags whose names also exist there and drops the rest. The undo restores them.
+- Search also matches tag names. The export includes tags.
+
+**Not in this phase:** tagging several links at once, tags shared between boards, tags inside tags.
+
 ## Build phases
 
 Build in six small phases. Finish each one, deploy it, and check it on the real iPhone before starting the next.
@@ -250,6 +313,13 @@ Build in six small phases. Finish each one, deploy it, and check it on the real 
    - Check: counts match the items in Firestore; switching months works.
 6. **Polish.** Full soft-3D styling from the Visual style section, empty states, undo toast, Settings with JSON export, offline behaviour.
    - Check: screens match the mockup; the app opens and shows boards with no network; in a 1440 px desktop browser the layout stays centred and readable.
+
+Phases 1–6 are built. Added since, outside the phases: a board colour picker, pin to top, a weekly review screen (`/review`) and board groups (`users/{uid}/groups`, with `groupId` on each board).
+
+7. **Board types.** (Built.) To-do list or Collection for each board, and every count that depends on it. See “Board types”.
+   - Check: switch Mobility to a collection. Its checkboxes go, “Waiting for you” drops by its to-do count and the weekly review skips it. Switch it back and anything done is still done.
+8. **Tags.** Tag chips, Group by tag, tags when saving and editing, and managing tags. See “Tags”.
+   - Check: add Hips to Mobility and tag both hip reels; the chip shows only those two; a new link titled “Hip stretch” has Hips preselected; deleting the tag keeps the links.
 
 ## Setup and working with Claude Code
 

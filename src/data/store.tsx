@@ -21,6 +21,7 @@ import {
   GROUP_COLOR_KEYS,
   GROUP_COLORS,
   type Board,
+  type BoardKind,
   type Group,
   type GroupColorKey,
   type GroupIconKey,
@@ -52,8 +53,8 @@ interface Store {
   dismissToast: () => void
   boardNameTaken: (name: string, exceptId?: string) => boolean
   nextBoardColor: () => string
-  createBoard: (name: string, color: string, groupId?: string | null) => string
-  updateBoard: (id: string, patch: { name?: string; color?: string; groupId?: string | null }) => void
+  createBoard: (name: string, color: string, groupId?: string | null, kind?: BoardKind) => string
+  updateBoard: (id: string, patch: { name?: string; color?: string; groupId?: string | null; kind?: BoardKind }) => void
   /** Saves the board order shown in Settings (ids top to bottom). */
   reorderBoards: (orderedIds: string[]) => void
   deleteBoard: (id: string, moveTo: string | null) => void
@@ -101,6 +102,8 @@ function toBoard(id: string, d: DocumentData): Board {
     color: String(d.color ?? BOARD_COLORS[0]),
     order: Number(d.order ?? 0),
     groupId: typeof d.groupId === 'string' && d.groupId ? d.groupId : null,
+    // Boards made before types existed have no kind: they are to-do lists.
+    kind: d.kind === 'collection' ? 'collection' : 'todo',
     createdAt: toDate(d.createdAt),
   }
 }
@@ -262,9 +265,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const unused = BOARD_COLORS.find((c) => !boards.some((b) => b.color.toUpperCase() === c))
         return unused ?? BOARD_COLORS[boards.length % BOARD_COLORS.length]
       },
-      createBoard: (name, color, groupId = null) => {
+      createBoard: (name, color, groupId = null, kind = 'todo') => {
         const ref = doc(boardsCol())
-        setDoc(ref, { name: name.trim(), color, order: nextOrder(boards), groupId, createdAt: serverTimestamp() }).catch(
+        setDoc(ref, { name: name.trim(), color, order: nextOrder(boards), groupId, kind, createdAt: serverTimestamp() }).catch(
           reportWriteError,
         )
         return ref.id
@@ -274,6 +277,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (patch.name !== undefined) data.name = patch.name.trim()
         if (patch.color !== undefined) data.color = patch.color
         if (patch.groupId !== undefined) data.groupId = patch.groupId
+        if (patch.kind !== undefined) data.kind = patch.kind
         updateDoc(doc(boardsCol(), id), data).catch(reportWriteError)
       },
       reorderBoards: (orderedIds) => reorder(boards, boardsCol, orderedIds),

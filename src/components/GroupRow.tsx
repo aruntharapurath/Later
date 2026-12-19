@@ -8,9 +8,11 @@ import { IconBack } from './Icons'
 export default function GroupRow({ group, stats }: { group: Group; stats: GroupStats }) {
   const c = GROUP_COLORS[group.color]
   const pct = stats.total ? (stats.done / stats.total) * 100 : 0
+  const count = stats.tracksDone ? stats.todo : stats.links
+  const countLabel = stats.tracksDone ? 'to do' : count === 1 ? 'link' : 'links'
   const names = stats.boards.map((b) => b.name).join(' · ')
   return (
-    <Link to={`/group/${group.id}`} className="group-row raise" aria-label={`${group.name}: ${stats.todo} to do, ${stats.boards.length} boards`}>
+    <Link to={`/group/${group.id}`} className="group-row raise" aria-label={`${group.name}: ${count} ${countLabel}, ${stats.boards.length} boards`}>
       <span className="group-row-icon knob">
         <GroupBadge group={group} size={38} />
       </span>
@@ -19,21 +21,25 @@ export default function GroupRow({ group, stats }: { group: Group; stats: GroupS
           {group.name}
         </span>
         <span className="group-row-boards">{names || 'No boards yet'}</span>
-        <span className="track well group-row-track" aria-hidden="true">
-          <span className="track-fill" style={{ width: `${pct}%`, background: c.strong }} />
-        </span>
-        <span className="group-row-meta">
-          <span>
-            {stats.done} of {stats.total} done
+        {stats.tracksDone && (
+          <span className="track well group-row-track" aria-hidden="true">
+            <span className="track-fill" style={{ width: `${pct}%`, background: c.strong }} />
           </span>
+        )}
+        <span className="group-row-meta">
+          {stats.tracksDone && (
+            <span>
+              {stats.done} of {stats.total} done
+            </span>
+          )}
           <span>
             {stats.boards.length} {stats.boards.length === 1 ? 'board' : 'boards'}
           </span>
         </span>
       </span>
       <span className="group-row-count">
-        <span className="num">{stats.todo}</span>
-        <span className="muted small">to do</span>
+        <span className="num">{count}</span>
+        <span className="muted small">{countLabel}</span>
       </span>
       <span className="group-row-go" aria-hidden="true">
         <IconBack size={16} />

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useStore } from '../data/store'
+import { isCollection } from '../lib/boards'
 import { shortUrl } from '../lib/links'
 import type { Item } from '../lib/types'
 import { BoardPicker } from './GroupPickers'
@@ -12,6 +13,8 @@ export default function ItemSheet({ item, onClose }: { item: Item; onClose: () =
   const [title, setTitle] = useState(item.title)
   const [note, setNote] = useState(item.note)
   const [boardId, setBoardId] = useState(item.boardId)
+
+  const canPin = !item.done || isCollection(boards.find((b) => b.id === item.boardId))
 
   const save = (e: FormEvent) => {
     e.preventDefault()
@@ -47,7 +50,7 @@ export default function ItemSheet({ item, onClose }: { item: Item; onClose: () =
       <form className="form" onSubmit={save}>
         <div className="sheet-url-row">
           <p className="muted small sheet-url">{shortUrl(item.url)}</p>
-          {!item.done && (
+          {canPin && (
             <button type="button" className={item.pinned ? 'chip chip-sm ink' : 'chip chip-sm knob'} aria-pressed={item.pinned} onClick={togglePin}>
               <IconPin size={15} /> {item.pinned ? 'Pinned' : 'Pin to top'}
             </button>

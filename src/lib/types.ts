@@ -1,5 +1,12 @@
 export type Source = 'instagram' | 'youtube' | 'youtube_short' | 'other'
 
+/** A to-do list tracks To do / Done; a collection just keeps its links. */
+export type BoardKind = 'todo' | 'collection'
+export const BOARD_KINDS: Record<BoardKind, { label: string; hint: string }> = {
+  todo: { label: 'To-do list', hint: 'Tick links off as you finish them.' },
+  collection: { label: 'Collection', hint: 'Keep links to come back to. Nothing to tick off.' },
+}
+
 export interface Board {
   id: string
   name: string
@@ -7,6 +14,7 @@ export interface Board {
   order: number
   /** The group this board sits in, or null for "Other boards". */
   groupId: string | null
+  kind: BoardKind
   createdAt: Date | null
 }
 

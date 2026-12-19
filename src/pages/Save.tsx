@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { IconCheck, IconClose, IconPlus } from '../components/Icons'
+import BoardKindPicker from '../components/BoardKindPicker'
 import ColorPicker from '../components/ColorPicker'
 import { BoardPicker, GroupChoicePicker, useResolveGroup, type GroupChoice } from '../components/GroupPickers'
 import SourceIcon from '../components/SourceIcon'
+import { isCollection } from '../lib/boards'
 import { isLightColor } from '../lib/color'
 import { getLastBoardId, setLastBoardId, useStore } from '../data/store'
 import { formatDayMonth } from '../lib/dates'
 import { groupOf } from '../lib/groups'
 import { cleanSharedTitle, detectSource, extractUrl, linkKey, normalizeUrl, shortUrl } from '../lib/links'
 import { isStandalone } from '../lib/standalone'
-import { SOURCE_LABEL, type Board } from '../lib/types'
+import { SOURCE_LABEL, type Board, type BoardKind } from '../lib/types'
 
 /**
  * Every way of saving ends here: /save?url=…&title=…&text=…
@@ -41,6 +43,7 @@ export default function Save() {
   // null = the automatic default (next unused palette colour); set once you pick one.
   const [newColor, setNewColor] = useState<string | null>(null)
   const [colorOpen, setColorOpen] = useState(false)
+  const [newKind, setNewKind] = useState<BoardKind>('todo')
   const [newGroup, setNewGroup] = useState<GroupChoice>({ kind: 'existing', id: null })
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState<{ board: Board; label: string; title: string } | null>(null)
@@ -67,6 +70,8 @@ export default function Save() {
   }, [normalized, items])
   const duplicateBoard = duplicate ? boards.find((b) => b.id === duplicate.boardId) : undefined
 
+  const duplicateDone = !!duplicate?.done && !isCollection(duplicateBoard)
+
   const paste = async () => {
     try {
       const text = await navigator.clipboard.readText()
@@ -87,6 +92,7 @@ export default function Save() {
     setNewOpen(false)
     setNewName('')
     setNewColor(null)
+    setNewKind('todo')
     setColorOpen(false)
     setError(null)
   }
@@ -97,7 +103,7 @@ export default function Save() {
     if (boardNameTaken(name)) return setError(`You already have a board called “${name}”.`)
     const resolved = resolveGroup(newGroup)
     if ('error' in resolved) return setError(resolved.error)
-    setBoardId(createBoard(name, newColor ?? nextBoardColor(), resolved.id))
+    setBoardId(createBoard(name, newColor ?? nextBoardColor(), resolved.id, newKind))
     closeNewBoard()
   }
 
@@ -148,7 +154,8 @@ export default function Save() {
         </Link>
       </header>
 
-      <form className="form" onSubmit={save}>
+      {/* noValidate: Later accepts links without https://, which the browser's own check would block. */}
+      <form className="form" noValidate onSubmit={save}>
         {showLinkCard && source && normalized ? (
           <div className="link-card well">
             <span className="link-card-icon ink" aria-hidden="true">
@@ -191,9 +198,9 @@ export default function Save() {
             <p>
               <strong>Already saved</strong> in {duplicateBoard?.name ?? 'a board'}
               {duplicate.createdAt && ` on ${formatDayMonth(duplicate.createdAt)}`}
-              {duplicate.done && ', marked done'}.
+              {duplicateDone && ', marked done'}.
             </p>
-            <Link className="btn knob" to={`/board/${duplicate.boardId}${duplicate.done ? '?show=done' : ''}`}>
+            <Link className="btn knob" to={`/board/${duplicate.boardId}${duplicateDone ? '?show=done' : ''}`}>
               Open it
             </Link>
           </div>
@@ -275,6 +282,7 @@ export default function Save() {
                 />
               </div>
               {colorOpen && <ColorPicker value={newColor ?? nextBoardColor()} onChange={setNewColor} />}
+              <BoardKindPicker value={newKind} onChange={setNewKind} />
               <span className="field-label">Group</span>
               <GroupChoicePicker
                 value={newGroup}

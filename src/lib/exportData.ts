@@ -14,6 +14,7 @@ export function buildExport(boards: Board[], items: Item[], groups: Group[] = []
         id: b.id,
         name: b.name,
         color: b.color,
+        kind: b.kind,
         order: b.order,
         groupId: b.groupId,
         group: groups.find((g) => g.id === b.groupId)?.name ?? null,

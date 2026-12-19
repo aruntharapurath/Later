@@ -17,6 +17,7 @@ import {
   sameMonth,
   startOfDay,
 } from '../lib/dates'
+import { trackedItems } from '../lib/boards'
 import { summarizeMonth } from '../lib/stats'
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
@@ -34,7 +35,7 @@ export default function CalendarPage() {
     d === 'all' ? 'all' : d && Number(d) >= 1 && Number(d) <= daysInMonth(month) ? Number(d) : isThisMonth ? today.getDate() : null
 
   const mKey = monthKey(month)
-  const summary = useMemo(() => summarizeMonth(items, parseMonthKey(mKey)!), [items, mKey])
+  const summary = useMemo(() => summarizeMonth(items, trackedItems(items, boards), parseMonthKey(mKey)!), [items, boards, mKey])
   const boardById = useMemo(() => new Map(boards.map((b) => [b.id, b])), [boards])
 
   const update = (next: { m?: string; d?: string | null }) =>
@@ -60,7 +61,7 @@ export default function CalendarPage() {
         ? formatLongDay(new Date(month.getFullYear(), month.getMonth(), selected))
         : null
 
-  const pctDone = summary.saved.length ? (summary.savedAndDone / summary.saved.length) * 100 : 0
+  const pctDone = summary.savedTracked ? (summary.savedAndDone / summary.savedTracked) * 100 : 0
   const blanks = leadingBlanks(month)
   const dayCount = daysInMonth(month)
 
@@ -143,7 +144,7 @@ export default function CalendarPage() {
             <span className="track-fill" style={{ width: `${pctDone}%`, background: 'var(--ink)' }} />
           </span>
           <p className="muted small">
-            {summary.savedAndDone} of {summary.saved.length} saves done
+            {summary.savedAndDone} of {summary.savedTracked} to-dos done
           </p>
         </section>
       </div>

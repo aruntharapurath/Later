@@ -1,10 +1,16 @@
+import { isCollection, trackedItems } from './boards'
 import type { Board, Group, Item } from './types'
 
 export interface GroupStats {
   boards: Board[]
+  /** To do, done and total cover the group's to-do lists only. */
   todo: number
   done: number
   total: number
+  /** Every link, collections included. */
+  links: number
+  /** False when the group holds only collections, so there is nothing to tick off. */
+  tracksDone: boolean
 }
 
 /** Boards in a group (null = "Other boards"), in their saved order. */
@@ -15,8 +21,16 @@ export function groupStats(boards: Board[], items: Item[], groupId: string | nul
   const own = boardsInGroup(boards, groupId)
   const ids = new Set(own.map((b) => b.id))
   const inGroup = items.filter((i) => ids.has(i.boardId))
-  const done = inGroup.filter((i) => i.done).length
-  return { boards: own, todo: inGroup.length - done, done, total: inGroup.length }
+  const tracked = trackedItems(inGroup, own)
+  const done = tracked.filter((i) => i.done).length
+  return {
+    boards: own,
+    todo: tracked.length - done,
+    done,
+    total: tracked.length,
+    links: inGroup.length,
+    tracksDone: own.length === 0 || own.some((b) => !isCollection(b)),
+  }
 }
 
 /**

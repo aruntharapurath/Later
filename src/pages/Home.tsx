@@ -8,6 +8,7 @@ import EmptyState from '../components/EmptyState'
 import { IconArrow, IconClose, IconPlus, IconSearch } from '../components/Icons'
 import ItemCard from '../components/ItemCard'
 import { useStore } from '../data/store'
+import { trackedItems } from '../lib/boards'
 import { formatDayMonth, startOfWeek } from '../lib/dates'
 import { useOnline } from '../lib/device'
 import { extractUrl, normalizeUrl, shortUrl } from '../lib/links'
@@ -55,9 +56,10 @@ export default function Home() {
   const navigate = useNavigate()
   const online = useOnline()
 
-  const todo = items.filter((i) => !i.done).length
+  const tracked = trackedItems(items, boards)
+  const todo = tracked.filter((i) => !i.done).length
   const weekStart = startOfWeek()
-  const doneThisWeek = items.filter((i) => i.done && i.doneAt && i.doneAt >= weekStart).length
+  const doneThisWeek = tracked.filter((i) => i.done && i.doneAt && i.doneAt >= weekStart).length
   const boardById = useMemo(() => new Map(boards.map((b) => [b.id, b])), [boards])
   const results = useMemo(() => searchItems(items, query, titleOf), [items, query])
   const searching = searchOpen && query.trim() !== ''

@@ -8,13 +8,15 @@ export interface MonthSummary {
   byDay: Map<number, Item[]>
   /** Boards that got at least one item this month. */
   boardCount: number
-  /** Items marked done during the month (whenever they were saved). */
+  /** To-do list items marked done during the month (whenever they were saved). */
   doneInMonth: number
-  /** Of the items saved this month, how many are done now. */
+  /** Of this month's saves, how many went to to-do lists, and how many of those are done now. */
+  savedTracked: number
   savedAndDone: number
 }
 
-export function summarizeMonth(items: Item[], monthStart: Date): MonthSummary {
+/** `tracked` is the items that count as to do or done (see trackedItems). */
+export function summarizeMonth(items: Item[], tracked: Item[], monthStart: Date): MonthSummary {
   const saved = items
     .filter((i) => i.createdAt && sameMonth(i.createdAt, monthStart))
     .sort((a, b) => b.createdAt!.getTime() - a.createdAt!.getTime())
@@ -23,12 +25,14 @@ export function summarizeMonth(items: Item[], monthStart: Date): MonthSummary {
     const day = item.createdAt!.getDate()
     byDay.set(day, [...(byDay.get(day) ?? []), item])
   }
+  const savedTracked = tracked.filter((i) => i.createdAt && sameMonth(i.createdAt, monthStart))
   return {
     saved,
     byDay,
     boardCount: new Set(saved.map((i) => i.boardId)).size,
-    doneInMonth: items.filter((i) => i.done && i.doneAt && sameMonth(i.doneAt, monthStart)).length,
-    savedAndDone: saved.filter((i) => i.done).length,
+    doneInMonth: tracked.filter((i) => i.done && i.doneAt && sameMonth(i.doneAt, monthStart)).length,
+    savedTracked: savedTracked.length,
+    savedAndDone: savedTracked.filter((i) => i.done).length,
   }
 }
 

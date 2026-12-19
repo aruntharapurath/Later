@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { isCollection } from '../lib/boards'
 import type { Board, Item } from '../lib/types'
 import { IconArrow, IconPlus } from './Icons'
 
@@ -6,6 +7,7 @@ import { IconArrow, IconPlus } from './Icons'
 export function BoardTile({ board, items }: { board: Board; items: Item[] }) {
   const boardItems = items.filter((i) => i.boardId === board.id)
   const done = boardItems.filter((i) => i.done).length
+  const collection = isCollection(board)
   const pct = boardItems.length ? (done / boardItems.length) * 100 : 0
   return (
     <Link to={`/board/${board.id}`} className="board-tile raise">
@@ -18,14 +20,16 @@ export function BoardTile({ board, items }: { board: Board; items: Item[] }) {
         </span>
       </span>
       <span className="tile-count">
-        <span className="num tile-number">{boardItems.length - done}</span>
-        <span className="muted small">to do</span>
+        <span className="num tile-number">{collection ? boardItems.length : boardItems.length - done}</span>
+        <span className="muted small">{!collection ? 'to do' : boardItems.length === 1 ? 'link' : 'links'}</span>
       </span>
       <span className="tile-bottom">
         <span className="tile-name">{board.name}</span>
-        <span className="track well" aria-label={`${done} of ${boardItems.length} done`}>
-          <span className="track-fill" style={{ width: `${pct}%`, background: board.color }} />
-        </span>
+        {!collection && (
+          <span className="track well" aria-label={`${done} of ${boardItems.length} done`}>
+            <span className="track-fill" style={{ width: `${pct}%`, background: board.color }} />
+          </span>
+        )}
       </span>
     </Link>
   )

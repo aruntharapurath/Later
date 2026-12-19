@@ -6,6 +6,7 @@ import GroupFormSheet, { DeleteGroupSheet } from '../components/GroupFormSheet'
 import GroupBadge from '../components/GroupIcon'
 import { IconDown, IconEdit, IconPlus, IconTrash, IconUp } from '../components/Icons'
 import { useStore } from '../data/store'
+import { isCollection, linkCount } from '../lib/boards'
 import { getOpenYouTubeApp, setOpenYouTubeApp } from '../lib/device'
 import { downloadExport } from '../lib/exportData'
 import { boardSections } from '../lib/groups'
@@ -53,8 +54,9 @@ export default function Settings() {
     setYoutubeApp(!youtubeApp)
   }
 
-  const counts = (id: string) => {
-    const boardItems = items.filter((i) => i.boardId === id)
+  const counts = (board: Board) => {
+    const boardItems = items.filter((i) => i.boardId === board.id)
+    if (isCollection(board)) return linkCount(boardItems.length)
     const done = boardItems.filter((i) => i.done).length
     return `${boardItems.length - done} to do · ${done} done`
   }
@@ -149,7 +151,7 @@ export default function Settings() {
                     <span className="board-dot ringed small" style={{ background: b.color, color: b.color }} aria-hidden="true" />
                     <div className="board-row-text">
                       <p className="board-row-name">{b.name}</p>
-                      <p className="muted small">{counts(b.id)}</p>
+                      <p className="muted small">{counts(b)}</p>
                     </div>
                     <div className="board-row-actions">
                       <button type="button" className="icon-btn" aria-label={`Move ${b.name} up`} disabled={i === 0} onClick={() => moveBoard(b.id, -1)}>
@@ -164,7 +166,7 @@ export default function Settings() {
                       >
                         <IconDown size={18} />
                       </button>
-                      <button type="button" className="icon-btn" aria-label={`Edit ${b.name}: name, colour or group`} onClick={() => setEditing(b)}>
+                      <button type="button" className="icon-btn" aria-label={`Edit ${b.name}`} onClick={() => setEditing(b)}>
                         <IconEdit size={18} />
                       </button>
                       <button type="button" className="icon-btn icon-btn-danger" aria-label={`Delete ${b.name}`} onClick={() => setDeleting(b)}>
