@@ -1,0 +1,56 @@
+import { addDays, dayKey, sameMonth, startOfDay } from './dates'
+import type { Item } from './types'
+
+export interface MonthSummary {
+  /** Items saved in the month, newest first. */
+  saved: Item[]
+  /** Items saved in the month, keyed by day of month (1–31), newest first. */
+  byDay: Map<number, Item[]>
+  /** Boards that got at least one item this month. */
+  boardCount: number
+  /** Items marked done during the month (whenever they were saved). */
+  doneInMonth: number
+  /** Of the items saved this month, how many are done now. */
+  savedAndDone: number
+}
+
+export function summarizeMonth(items: Item[], monthStart: Date): MonthSummary {
+  const saved = items
+    .filter((i) => i.createdAt && sameMonth(i.createdAt, monthStart))
+    .sort((a, b) => b.createdAt!.getTime() - a.createdAt!.getTime())
+  const byDay = new Map<number, Item[]>()
+  for (const item of saved) {
+    const day = item.createdAt!.getDate()
+    byDay.set(day, [...(byDay.get(day) ?? []), item])
+  }
+  return {
+    saved,
+    byDay,
+    boardCount: new Set(saved.map((i) => i.boardId)).size,
+    doneInMonth: items.filter((i) => i.done && i.doneAt && sameMonth(i.doneAt, monthStart)).length,
+    savedAndDone: saved.filter((i) => i.done).length,
+  }
+}
+
+/** Links saved on each of the last `days` days, oldest first, ending today. */
+export function savedPerDay(items: Item[], days = 30, now = new Date()): Array<{ date: Date; count: number }> {
+  const counts = new Map<string, number>()
+  for (const item of items) {
+    if (item.createdAt) counts.set(dayKey(item.createdAt), (counts.get(dayKey(item.createdAt)) ?? 0) + 1)
+  }
+  const today = startOfDay(now)
+  return Array.from({ length: days }, (_, k) => {
+    const date = addDays(today, k - (days - 1))
+    return { date, count: counts.get(dayKey(date)) ?? 0 }
+  })
+}
+
+/** Items whose title (or link, when untitled) and note contain every word of the query. */
+export function searchItems(items: Item[], query: string, titleOf: (item: Item) => string): Item[] {
+  const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean)
+  if (!words.length) return []
+  return items.filter((item) => {
+    const haystack = `${titleOf(item)} ${item.note}`.toLocaleLowerCase()
+    return words.every((w) => haystack.includes(w))
+  })
+}

@@ -1,11 +1,12 @@
 import { Link, useLocation } from 'react-router-dom'
-import { IconHome, IconPlus, IconSettings } from './Icons'
+import { IconCalendar, IconHome, IconPlus, IconSettings } from './Icons'
 
 export default function TabBar() {
   const { pathname } = useLocation()
   const boardId = pathname.match(/^\/board\/([^/]+)/)?.[1]
   const tabs = [
     { to: '/', label: 'Home', Icon: IconHome, active: pathname === '/' || !!boardId },
+    { to: '/calendar', label: 'Calendar', Icon: IconCalendar, active: pathname.startsWith('/calendar') },
     { to: boardId ? `/save?board=${boardId}` : '/save', label: 'Add link', Icon: IconPlus, active: pathname.startsWith('/save') },
     { to: '/settings', label: 'Settings', Icon: IconSettings, active: pathname.startsWith('/settings') },
   ]

@@ -35,7 +35,21 @@ export const IconSettings = ({ size }: P) => (
     <circle cx="10" cy="17" r="2.5" />
   </Icon>
 )
-export const IconMore = ({ size }: P) => (
+export const IconForward = ({ size }: P) => <Icon size={size}><path d="M9 18l6-6-6-6" /></Icon>
+export const IconClose = ({ size }: P) => <Icon size={size}><path d="M6 6l12 12M18 6L6 18" /></Icon>
+export const IconSearch = ({ size }: P) => (
+  <Icon size={size}>
+    <circle cx="11" cy="11" r="6.5" />
+    <path d="M20 20l-4.2-4.2" />
+  </Icon>
+)
+export const IconCalendar = ({ size }: P) => (
+  <Icon size={size}>
+    <rect x="4" y="5" width="16" height="15" rx="3" />
+    <path d="M4 10h16M9 3v4M15 3v4" />
+  </Icon>
+)
+export const IconMore =({ size }: P) => (
   <Icon size={size}>
     <circle cx="5" cy="12" r="1.2" fill="currentColor" />
     <circle cx="12" cy="12" r="1.2" fill="currentColor" />

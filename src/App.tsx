@@ -4,6 +4,7 @@ import TabBar from './components/TabBar'
 import Toast from './components/Toast'
 import { useStore } from './data/store'
 import BoardPage from './pages/Board'
+import CalendarPage from './pages/Calendar'
 import Home from './pages/Home'
 import Save from './pages/Save'
 import Settings from './pages/Settings'
@@ -33,6 +34,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/board/:id" element={<BoardPage />} />
+        <Route path="/calendar" element={<CalendarPage />} />
         <Route path="/save" element={<Save />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
