@@ -11,19 +11,22 @@ export default function TabBar() {
     { to: '/settings', label: 'Settings', Icon: IconSettings, active: pathname.startsWith('/settings') },
   ]
   return (
-    <nav className="tabbar ink" aria-label="Main">
-      {tabs.map(({ to, label, Icon, active }) => (
-        <Link
-          key={label}
-          to={to}
-          className={active ? 'tab tab-active' : 'tab'}
-          aria-label={label}
-          aria-current={active ? 'page' : undefined}
-        >
-          <Icon size={22} />
-          {active && <span>{label}</span>}
-        </Link>
-      ))}
-    </nav>
+    <>
+      <div className="tab-fade" aria-hidden="true" />
+      <nav className="tabbar ink" aria-label="Main">
+        {tabs.map(({ to, label, Icon, active }) => (
+          <Link
+            key={label}
+            to={to}
+            className={active ? 'tab tab-active' : 'tab'}
+            aria-label={label}
+            aria-current={active ? 'page' : undefined}
+          >
+            <Icon size={22} />
+            {active && <span>{label}</span>}
+          </Link>
+        ))}
+      </nav>
+    </>
   )
 }

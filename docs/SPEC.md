@@ -109,7 +109,7 @@ Optional extra lock: add `&& request.auth.token.email == "<my Google email>"` so
 
 ## Screens and behaviour
 
-Four main screens plus a small Settings screen, linked by a floating dark tab bar: Home, Calendar, + (add link) and Settings. The active tab is a light pill with icon and label; the others are dark round buttons.
+Four main screens plus a small Settings screen, linked by a floating dark tab bar: Home, Calendar, + (add link) and Settings. The active tab is a light pill with icon and label; the others are plain icons. Cards fade into the ground colour behind the bar.
 
 **Home** (`/`)
 
@@ -237,7 +237,7 @@ A light “soft 3D” look: raised cards and buttons, pressed-in fields and trac
 - Geist throughout. Screen titles 40–44 px bold, tracking −0.04em. Big numbers 44–76 px semibold, tracking −0.045em. Body 13–16 px.
 - Radii: cards 22–28 px, chips and buttons fully round, inputs 16 px.
 - Touch targets at least 44 px. Respect reduced-motion settings for any animation.
-- Hide scrollbars inside the app; content scrolls under the floating tab bar with 120 px bottom padding.
+- Hide scrollbars inside the app; content scrolls under the floating tab bar and fades out behind it, with enough bottom padding to clear it.
 
 ## Board types (Phase 7)
 
