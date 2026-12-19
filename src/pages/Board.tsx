@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import BoardFormSheet from '../components/BoardFormSheet'
 import DeleteBoardSheet from '../components/DeleteBoardSheet'
+import EmptyState from '../components/EmptyState'
 import { IconBack, IconMore } from '../components/Icons'
 import ItemCard from '../components/ItemCard'
 import { useStore } from '../data/store'
@@ -33,19 +34,26 @@ export default function BoardPage() {
       <main className="screen">
         <div className="topbar">
           <Link to="/" className="round-btn knob" aria-label="Back to Home">
-            <IconBack size={22} />
+            <IconBack size={20} />
           </Link>
         </div>
-        <p className="muted empty">{dataReady ? 'This board no longer exists.' : 'Loading…'}</p>
+        {dataReady ? (
+          <EmptyState title="This board no longer exists">
+            <Link to="/" className="btn knob">
+              Back to Home
+            </Link>
+          </EmptyState>
+        ) : (
+          <p className="muted empty">Loading…</p>
+        )}
       </main>
     )
   }
 
   const boardItems = items.filter((i) => i.boardId === board.id)
   const doneCount = boardItems.filter((i) => i.done).length
-  const visible = boardItems
-    .filter((i) => i.done === (tab === 'done'))
-    .filter((i) => filter === 'all' || i.source === filter)
+  const inTab = boardItems.filter((i) => i.done === (tab === 'done'))
+  const visible = inTab.filter((i) => filter === 'all' || i.source === filter)
   if (tab === 'done') visible.sort((a, b) => (b.doneAt?.getTime() ?? 0) - (a.doneAt?.getTime() ?? 0))
 
   const openSheet = (kind: SheetKind) => {
@@ -53,11 +61,27 @@ export default function BoardPage() {
     setSheet(kind)
   }
 
+  const emptyState = () => {
+    if (boardItems.length === 0)
+      return (
+        <EmptyState title="Nothing saved here yet">
+          Share a reel or video to Later, or{' '}
+          <Link to={`/save?board=${board.id}`} className="text-link">
+            add a link
+          </Link>
+          .
+        </EmptyState>
+      )
+    if (inTab.length > 0) return <EmptyState title="No links from this source">Pick another filter.</EmptyState>
+    if (tab === 'todo') return <EmptyState title="All done here">Everything on this board is ticked off.</EmptyState>
+    return <EmptyState title="Nothing done yet">Tick a link when you’ve watched or read it.</EmptyState>
+  }
+
   return (
     <main className="screen">
       <div className="topbar">
         <Link to="/" className="round-btn knob" aria-label="Back to Home">
-          <IconBack size={22} />
+          <IconBack size={20} />
         </Link>
         <div className="menu-wrap">
           <button
@@ -67,29 +91,38 @@ export default function BoardPage() {
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((o) => !o)}
           >
-            <IconMore size={22} />
+            <IconMore size={20} />
           </button>
           {menuOpen && (
-            <div className="menu raise" role="menu">
-              <button role="menuitem" type="button" onClick={() => openSheet('rename')}>
-                Rename
-              </button>
-              <button role="menuitem" type="button" onClick={() => openSheet('colour')}>
-                Change colour
-              </button>
-              <button role="menuitem" type="button" className="menu-danger" onClick={() => openSheet('delete')}>
-                Delete board
-              </button>
-            </div>
+            <>
+              <div className="menu-scrim" onClick={() => setMenuOpen(false)} />
+              <div className="menu raise" role="menu">
+                <button role="menuitem" type="button" onClick={() => openSheet('rename')}>
+                  Rename
+                </button>
+                <button role="menuitem" type="button" onClick={() => openSheet('colour')}>
+                  Change colour
+                </button>
+                <button role="menuitem" type="button" className="menu-danger" onClick={() => openSheet('delete')}>
+                  Delete board
+                </button>
+              </div>
+            </>
           )}
         </div>
       </div>
 
       <header className="board-header">
-        <span className="board-dot" style={{ background: board.color }} aria-hidden="true" />
-        <h1 className="screen-title">{board.name}</h1>
-        <p className="muted">
-          {doneCount} / {boardItems.length} done
+        <div className="board-header-text">
+          <span className="board-kicker">
+            <span className="board-dot ringed small" style={{ background: board.color, color: board.color }} aria-hidden="true" />
+            Board
+          </span>
+          <h1 className="screen-title">{board.name}</h1>
+        </div>
+        <p className="board-count">
+          <span className="num">{doneCount}</span>
+          <span className="muted">/ {boardItems.length} done</span>
         </p>
       </header>
 
@@ -114,7 +147,7 @@ export default function BoardPage() {
             key={f.value}
             type="button"
             aria-pressed={filter === f.value}
-            className={filter === f.value ? 'chip ink' : 'chip knob'}
+            className={filter === f.value ? 'chip chip-sm ink' : 'chip chip-sm well'}
             onClick={() => setFilter(f.value)}
           >
             {f.label}
@@ -126,15 +159,8 @@ export default function BoardPage() {
         {visible.map((item) => (
           <ItemCard key={item.id} item={item} />
         ))}
-        {visible.length === 0 && (
-          <p className="muted empty">
-            {boardItems.length === 0
-              ? 'Nothing here yet. Tap + to add a link.'
-              : tab === 'todo'
-                ? 'All done here.'
-                : 'Nothing marked done yet.'}
-          </p>
-        )}
+        {visible.length === 0 && emptyState()}
+        {visible.length > 0 && <p className="muted small hint">Long-press a link to edit, move or delete it.</p>}
       </section>
 
       {(sheet === 'rename' || sheet === 'colour') && (

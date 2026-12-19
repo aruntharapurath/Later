@@ -1,9 +1,27 @@
+import { useState } from 'react'
+import BoardFormSheet from '../components/BoardFormSheet'
+import DeleteBoardSheet from '../components/DeleteBoardSheet'
+import EmptyState from '../components/EmptyState'
+import { IconDown, IconEdit, IconTrash, IconUp } from '../components/Icons'
 import { useStore } from '../data/store'
+import { getOpenYouTubeApp, setOpenYouTubeApp } from '../lib/device'
+import { downloadExport } from '../lib/exportData'
+import type { Board } from '../lib/types'
 
 const SAVE_URL_PREFIX = `${window.location.origin}/save?url=`
 
 export default function Settings() {
-  const { user, signOut, showToast } = useStore()
+  const { user, signOut, showToast, boards, items, reorderBoards } = useStore()
+  const [editing, setEditing] = useState<Board | null>(null)
+  const [deleting, setDeleting] = useState<Board | null>(null)
+  const [youtubeApp, setYoutubeApp] = useState(getOpenYouTubeApp)
+
+  const move = (index: number, delta: number) => {
+    const ids = boards.map((b) => b.id)
+    const [moved] = ids.splice(index, 1)
+    ids.splice(index + delta, 0, moved)
+    reorderBoards(ids)
+  }
 
   const copyPrefix = async () => {
     try {
@@ -14,24 +32,96 @@ export default function Settings() {
     }
   }
 
+  const toggleYoutubeApp = () => {
+    setOpenYouTubeApp(!youtubeApp)
+    setYoutubeApp(!youtubeApp)
+  }
+
+  const counts = (id: string) => {
+    const boardItems = items.filter((i) => i.boardId === id)
+    const done = boardItems.filter((i) => i.done).length
+    return `${boardItems.length - done} to do · ${done} done`
+  }
+
   return (
     <main className="screen">
-      <h1 className="screen-title">Settings</h1>
+      <header className="screen-header">
+        <h1 className="screen-title">Settings</h1>
+      </header>
 
       <section className="raise card">
         <p className="card-label">Signed in as</p>
         <div className="account">
           {user?.photoURL && <img className="avatar" src={user.photoURL} alt="" referrerPolicy="no-referrer" />}
-          <div>
+          <div className="account-text">
             <p className="account-name">{user?.displayName ?? 'Google account'}</p>
-            <p className="muted">{user?.email}</p>
+            <p className="muted small">{user?.email}</p>
           </div>
+          <button type="button" className="btn knob" onClick={() => signOut()}>
+            Sign out
+          </button>
         </div>
-        <p className="muted small">
-          User ID: <code>{user?.uid}</code>
+      </section>
+
+      <section className="raise card">
+        <h2 className="card-title">Boards</h2>
+        {boards.length === 0 ? (
+          <EmptyState title="No boards yet">Create one from Home with the + button.</EmptyState>
+        ) : (
+          <ul className="board-rows">
+            {boards.map((b, i) => (
+              <li key={b.id} className="board-row">
+                <span className="board-dot ringed small" style={{ background: b.color, color: b.color }} aria-hidden="true" />
+                <div className="board-row-text">
+                  <p className="board-row-name">{b.name}</p>
+                  <p className="muted small">{counts(b.id)}</p>
+                </div>
+                <div className="board-row-actions">
+                  <button type="button" className="icon-btn" aria-label={`Move ${b.name} up`} disabled={i === 0} onClick={() => move(i, -1)}>
+                    <IconUp size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    aria-label={`Move ${b.name} down`}
+                    disabled={i === boards.length - 1}
+                    onClick={() => move(i, 1)}
+                  >
+                    <IconDown size={18} />
+                  </button>
+                  <button type="button" className="icon-btn" aria-label={`Rename or recolour ${b.name}`} onClick={() => setEditing(b)}>
+                    <IconEdit size={18} />
+                  </button>
+                  <button type="button" className="icon-btn icon-btn-danger" aria-label={`Delete ${b.name}`} onClick={() => setDeleting(b)}>
+                    <IconTrash size={18} />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="raise card">
+        <h2 className="card-title">Opening links</h2>
+        <label className="toggle-row">
+          <span>
+            <span className="toggle-label">Open YouTube in the app</span>
+            <span className="muted small">
+              iPhone only, this device. Skips the Safari step; falls back to the web link if the app doesn’t open.
+            </span>
+          </span>
+          <input type="checkbox" role="switch" className="switch" checked={youtubeApp} onChange={toggleYoutubeApp} />
+        </label>
+      </section>
+
+      <section className="raise card">
+        <h2 className="card-title">Your data</h2>
+        <p className="muted">
+          Download every board and link ({items.length} {items.length === 1 ? 'link' : 'links'}) as a JSON file.
         </p>
-        <button type="button" className="btn knob" onClick={() => signOut()}>
-          Sign out
+        <button type="button" className="btn knob" onClick={() => downloadExport(boards, items)} disabled={!items.length && !boards.length}>
+          Export as JSON
         </button>
       </section>
 
@@ -69,19 +159,19 @@ export default function Settings() {
             Copy
           </button>
         </div>
-        <p className="muted small">
-          The Shortcut opens Later in Safari, which keeps its own sign-in. Sign in once in Safari as well.
-        </p>
+        <p className="muted small">The Shortcut opens Later in Safari, which keeps its own sign-in. Sign in once in Safari as well.</p>
       </section>
 
       <section className="raise card">
         <h2 className="card-title">Share from Android</h2>
         <p className="muted">
-          In Chrome, open the menu and choose <strong>Install app</strong> (or <strong>Add to Home screen</strong> →
-          Install). Later then shows up in the share sheet. You can remove the home-screen icon; it stays in your app
-          list.
+          In Chrome, open the menu and choose <strong>Install app</strong>. Later then shows up in the share sheet. You can
+          remove the home-screen icon; it stays in your app list.
         </p>
       </section>
+
+      {editing && <BoardFormSheet board={editing} onClose={() => setEditing(null)} />}
+      {deleting && <DeleteBoardSheet board={deleting} onClose={() => setDeleting(null)} onDeleted={() => setDeleting(null)} />}
     </main>
   )
 }

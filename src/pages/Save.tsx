@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { IconBack, IconCheck, IconPlus } from '../components/Icons'
+import { IconCheck, IconClose, IconPlus } from '../components/Icons'
+import SourceIcon from '../components/SourceIcon'
 import { getLastBoardId, setLastBoardId, useStore } from '../data/store'
 import { formatDayMonth } from '../lib/dates'
 import { cleanSharedTitle, detectSource, extractUrl, linkKey, normalizeUrl, shortUrl } from '../lib/links'
@@ -34,6 +35,9 @@ export default function Save() {
   const [newName, setNewName] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState<{ board: Board; title: string } | null>(null)
+  // A shared link shows as a compact card; "Change" turns it back into a field.
+  const [editingLink, setEditingLink] = useState(false)
+  const showLinkCard = fromShare && !editingLink
 
   // Fall back to the first board when the preselected one doesn't exist.
   useEffect(() => {
@@ -112,14 +116,28 @@ export default function Save() {
 
   return (
     <main className="screen">
-      <div className="topbar">
+      <header className="screen-header save-header">
+        <h1 className="screen-title">{fromShare ? 'Save to Later' : 'Add link'}</h1>
         <Link to="/" className="round-btn knob" aria-label="Cancel">
-          <IconBack size={22} />
+          <IconClose size={18} />
         </Link>
-      </div>
-      <h1 className="screen-title">{fromShare ? 'Save link' : 'Add link'}</h1>
+      </header>
 
       <form className="form" onSubmit={save}>
+        {showLinkCard && source && normalized ? (
+          <div className="link-card well">
+            <span className="link-card-icon ink" aria-hidden="true">
+              <SourceIcon source={source} size={18} />
+            </span>
+            <span className="link-card-text">
+              <span className="link-card-source">{SOURCE_LABEL[source]}</span>
+              <span className="link-card-url">{shortUrl(normalized)}</span>
+            </span>
+            <button type="button" className="chip chip-sm knob" onClick={() => setEditingLink(true)}>
+              Change
+            </button>
+          </div>
+        ) : (
         <label className="field">
           <span className="field-label">Link</span>
           <span className="input-row">
@@ -141,6 +159,7 @@ export default function Save() {
           </span>
           <span className="field-hint">{source ? SOURCE_LABEL[source] : link ? 'Not a valid link yet' : ' '}</span>
         </label>
+        )}
 
         {duplicate && (
           <div className="notice raise" role="status">
@@ -161,14 +180,16 @@ export default function Save() {
             className="input well"
             value={title}
             maxLength={200}
-            placeholder="Why you saved it"
+            placeholder="What is this?"
             autoFocus={fromShare}
             onChange={(e) => setTitle(e.target.value)}
           />
         </label>
 
         <label className="field">
-          <span className="field-label">Note (optional)</span>
+          <span className="field-label">
+            Note <span className="field-optional">(optional)</span>
+          </span>
           <textarea className="input well textarea" value={note} maxLength={2000} rows={3} onChange={(e) => setNote(e.target.value)} />
         </label>
 
@@ -189,7 +210,7 @@ export default function Save() {
               </button>
             ))}
             {!showNewBoard && (
-              <button type="button" className="chip knob" onClick={() => setNewOpen(true)}>
+              <button type="button" className="chip chip-dashed" onClick={() => setNewOpen(true)}>
                 <IconPlus size={16} /> New board
               </button>
             )}
@@ -221,9 +242,11 @@ export default function Save() {
 
         {error && <p className="form-error">{error}</p>}
 
-        <button type="submit" className="btn btn-big ink" disabled={!normalized || !board}>
-          {board && <span className="board-dot small" style={{ background: board.color }} aria-hidden="true" />}
-          {board ? `${duplicate ? 'Save again to' : 'Save to'} ${board.name}` : 'Save'}
+        <button type="submit" className="btn btn-big ink btn-split" disabled={!normalized || !board}>
+          <span>{board ? `${duplicate ? 'Save again to' : 'Save to'} ${board.name}` : 'Save'}</span>
+          <span className="lime-circle big" aria-hidden="true">
+            <IconCheck size={20} />
+          </span>
         </button>
       </form>
     </main>

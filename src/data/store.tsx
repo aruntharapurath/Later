@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { getRedirectResult, onAuthStateChanged, signOut as firebaseSignOut, type User } from 'firebase/auth'
 import {
   collection,
+  deleteDoc,
   doc,
   onSnapshot,
   orderBy,
@@ -34,17 +35,37 @@ interface Store {
   boards: Board[]
   items: Item[]
   dataReady: boolean
-  toast: string | null
-  showToast: (message: string) => void
+  toast: ToastState | null
+  /** Short message above the tab bar; pass an action for an Undo button. */
+  showToast: (message: string, action?: ToastAction) => void
+  dismissToast: () => void
   boardNameTaken: (name: string, exceptId?: string) => boolean
   nextBoardColor: () => string
   createBoard: (name: string, color: string) => string
   updateBoard: (id: string, patch: { name?: string; color?: string }) => void
+  /** Saves the board order shown in Settings (ids top to bottom). */
+  reorderBoards: (orderedIds: string[]) => void
   deleteBoard: (id: string, moveTo: string | null) => void
   addItem: (item: NewItem) => string
-  setDone: (id: string, done: boolean) => void
+  /** Pass doneAt to restore an earlier "done" time (undo). */
+  setDone: (id: string, done: boolean, doneAt?: Date | null) => void
+  updateItem: (id: string, patch: { title?: string; note?: string; boardId?: string }) => void
+  deleteItem: (id: string) => void
+  /** Writes a deleted item back exactly as it was (undo). */
+  restoreItem: (item: Item) => void
   markOpened: (id: string) => void
   signOut: () => Promise<void>
+}
+
+export interface ToastAction {
+  label: string
+  run: () => void
+}
+
+interface ToastState {
+  id: number
+  message: string
+  action?: ToastAction
 }
 
 const StoreContext = createContext<Store | null>(null)
@@ -90,13 +111,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<Item[]>([])
   const [boardsReady, setBoardsReady] = useState(false)
   const [itemsReady, setItemsReady] = useState(false)
-  const [toast, setToast] = useState<string | null>(null)
+  const [toast, setToast] = useState<ToastState | null>(null)
   const toastTimer = useRef<number | undefined>(undefined)
 
-  const showToast = useCallback((message: string) => {
+  const dismissToast = useCallback(() => {
     window.clearTimeout(toastTimer.current)
-    setToast(message)
-    toastTimer.current = window.setTimeout(() => setToast(null), 2600)
+    setToast(null)
+  }, [])
+
+  const showToast = useCallback((message: string, action?: ToastAction) => {
+    window.clearTimeout(toastTimer.current)
+    setToast({ id: Date.now(), message, action })
+    // Leave time to reach an Undo button.
+    toastTimer.current = window.setTimeout(() => setToast(null), action ? 5000 : 2600)
   }, [])
 
   const reportWriteError = useCallback(
@@ -166,6 +193,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       dataReady: boardsReady && itemsReady,
       toast,
       showToast,
+      dismissToast,
       boardNameTaken: (name, exceptId) => {
         const key = name.trim().toLocaleLowerCase()
         return boards.some((b) => b.id !== exceptId && b.name.trim().toLocaleLowerCase() === key)
@@ -185,6 +213,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (patch.name !== undefined) data.name = patch.name.trim()
         if (patch.color !== undefined) data.color = patch.color
         updateDoc(doc(boardsCol(), id), data).catch(reportWriteError)
+      },
+      reorderBoards: (orderedIds) => {
+        const batch = writeBatch(db)
+        let changed = false
+        orderedIds.forEach((id, order) => {
+          if (boards.find((b) => b.id === id)?.order !== order) {
+            batch.update(doc(boardsCol(), id), { order })
+            changed = true
+          }
+        })
+        if (changed) batch.commit().catch(reportWriteError)
       },
       deleteBoard: (id, moveTo) => {
         const affected = items.filter((i) => i.boardId === id)
@@ -217,10 +256,36 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }).catch(reportWriteError)
         return ref.id
       },
-      setDone: (id, done) => {
+      setDone: (id, done, doneAt) => {
         updateDoc(doc(itemsCol(), id), {
           done,
-          doneAt: done ? serverTimestamp() : null,
+          doneAt: done ? (doneAt ? Timestamp.fromDate(doneAt) : serverTimestamp()) : null,
+          updatedAt: serverTimestamp(),
+        }).catch(reportWriteError)
+      },
+      updateItem: (id, patch) => {
+        const data: Record<string, unknown> = { updatedAt: serverTimestamp() }
+        if (patch.title !== undefined) data.title = patch.title.trim()
+        if (patch.note !== undefined) data.note = patch.note.trim()
+        if (patch.boardId !== undefined) data.boardId = patch.boardId
+        updateDoc(doc(itemsCol(), id), data).catch(reportWriteError)
+      },
+      deleteItem: (id) => {
+        deleteDoc(doc(itemsCol(), id)).catch(reportWriteError)
+      },
+      restoreItem: (item) => {
+        const ts = (d: Date | null) => (d ? Timestamp.fromDate(d) : null)
+        setDoc(doc(itemsCol(), item.id), {
+          url: item.url,
+          source: item.source,
+          title: item.title,
+          note: item.note,
+          boardId: item.boardId,
+          done: item.done,
+          doneAt: ts(item.doneAt),
+          opened: item.opened,
+          lastOpenedAt: ts(item.lastOpenedAt),
+          createdAt: ts(item.createdAt) ?? serverTimestamp(),
           updatedAt: serverTimestamp(),
         }).catch(reportWriteError)
       },
@@ -233,7 +298,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       signOut: () => firebaseSignOut(auth),
     }
-  }, [uid, status, user, authError, boards, items, boardsReady, itemsReady, toast, showToast, reportWriteError])
+  }, [uid, status, user, authError, boards, items, boardsReady, itemsReady, toast, showToast, dismissToast, reportWriteError])
 
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>
 }

@@ -1,0 +1,88 @@
+import { useState, type FormEvent } from 'react'
+import { useStore } from '../data/store'
+import { shortUrl } from '../lib/links'
+import type { Item } from '../lib/types'
+import { IconTrash } from './Icons'
+import Sheet from './Sheet'
+
+/** Edit a link's title and note, move it to another board, or delete it. */
+export default function ItemSheet({ item, onClose }: { item: Item; onClose: () => void }) {
+  const { boards, updateItem, deleteItem, restoreItem, showToast } = useStore()
+  const [title, setTitle] = useState(item.title)
+  const [note, setNote] = useState(item.note)
+  const [boardId, setBoardId] = useState(item.boardId)
+
+  const save = (e: FormEvent) => {
+    e.preventDefault()
+    updateItem(item.id, { title, note, boardId })
+    if (boardId !== item.boardId) {
+      const target = boards.find((b) => b.id === boardId)
+      showToast(`Moved to ${target?.name ?? 'board'}`, {
+        label: 'Undo',
+        run: () => updateItem(item.id, { boardId: item.boardId }),
+      })
+    }
+    onClose()
+  }
+
+  const remove = () => {
+    onClose()
+    deleteItem(item.id)
+    showToast('Link deleted', { label: 'Undo', run: () => restoreItem(item) })
+  }
+
+  return (
+    <Sheet title="Edit link" onClose={onClose}>
+      <form className="form" onSubmit={save}>
+        <p className="muted small sheet-url">{shortUrl(item.url)}</p>
+        <label className="field">
+          <span className="field-label">Title</span>
+          <input
+            className="input well"
+            value={title}
+            maxLength={200}
+            placeholder="What is this?"
+            onChange={(e) => setTitle(e.target.value)}
+          />
+        </label>
+        <label className="field">
+          <span className="field-label">
+            Note <span className="field-optional">(optional)</span>
+          </span>
+          <textarea className="input well textarea" value={note} maxLength={2000} rows={3} onChange={(e) => setNote(e.target.value)} />
+        </label>
+        <div className="field">
+          <span className="field-label">Board</span>
+          <div className="chips" role="radiogroup" aria-label="Board">
+            {boards.map((b) => (
+              <button
+                key={b.id}
+                type="button"
+                role="radio"
+                aria-checked={b.id === boardId}
+                className={b.id === boardId ? 'chip ink' : 'chip knob'}
+                onClick={() => setBoardId(b.id)}
+              >
+                <span className="board-dot small" style={{ background: b.color }} aria-hidden="true" />
+                {b.name}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="sheet-actions sheet-actions-split">
+          <button type="button" className="btn btn-danger-soft" onClick={remove}>
+            <IconTrash size={18} /> Delete
+          </button>
+          <div className="sheet-actions">
+            <button type="button" className="btn knob" onClick={onClose}>
+              Cancel
+            </button>
+            <button type="submit" className="btn ink">
+              Save
+            </button>
+          </div>
+        </div>
+      </form>
+    </Sheet>
+  )
+}

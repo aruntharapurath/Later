@@ -1,16 +1,18 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import BoardFormSheet from '../components/BoardFormSheet'
-import { IconClose, IconPlus, IconSearch } from '../components/Icons'
+import EmptyState from '../components/EmptyState'
+import { IconArrow, IconClose, IconPlus, IconSearch } from '../components/Icons'
 import ItemCard from '../components/ItemCard'
 import { useStore } from '../data/store'
 import { formatDayMonth, startOfWeek } from '../lib/dates'
-import { shortUrl } from '../lib/links'
+import { useOnline } from '../lib/device'
+import { extractUrl, normalizeUrl, shortUrl } from '../lib/links'
 import { savedPerDay, searchItems } from '../lib/stats'
 import type { Item } from '../lib/types'
 
 const dateLabel = () =>
-  new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())
+  new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'short' }).format(new Date())
 
 const titleOf = (item: Item) => item.title || shortUrl(item.url)
 
@@ -20,15 +22,22 @@ function SavedStrip({ items }: { items: Item[] }) {
   const max = Math.max(1, ...days.map((d) => d.count))
   const total = days.reduce((sum, d) => sum + d.count, 0)
   return (
-    <div className="strip" role="img" aria-label={`${total} links saved in the last 30 days`}>
-      {days.map(({ date, count }, i) => (
-        <span
-          key={i}
-          className={[i === days.length - 1 ? 'bar bar-today' : 'bar', count ? '' : 'bar-empty'].join(' ')}
-          style={{ height: count ? `${20 + (count / max) * 80}%` : undefined }}
-          title={`${formatDayMonth(date)}: ${count} saved`}
-        />
-      ))}
+    <div className="strip-wrap">
+      <div className="strip" role="img" aria-label={`${total} links saved in the last 30 days`}>
+        {days.map(({ date, count }, i) => (
+          <span
+            key={i}
+            className={['bar', count ? '' : 'bar-empty', i === days.length - 1 ? 'bar-today' : ''].join(' ')}
+            style={{ height: count ? `${24 + (count / max) * 76}%` : undefined }}
+            title={`${formatDayMonth(date)}: ${count} saved`}
+          />
+        ))}
+      </div>
+      <div className="strip-axis" aria-hidden="true">
+        <span>{formatDayMonth(days[0].date)}</span>
+        <span>Saved per day</span>
+        <span>Today</span>
+      </div>
     </div>
   )
 }
@@ -39,6 +48,7 @@ export default function Home() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
   const navigate = useNavigate()
+  const online = useOnline()
 
   const todo = items.filter((i) => !i.done).length
   const weekStart = startOfWeek()
@@ -46,6 +56,21 @@ export default function Home() {
   const boardById = useMemo(() => new Map(boards.map((b) => [b.id, b])), [boards])
   const results = useMemo(() => searchItems(items, query, titleOf), [items, query])
   const searching = searchOpen && query.trim() !== ''
+
+  // Desktop: Ctrl/Cmd+V anywhere on Home with a link on the clipboard opens the save page.
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const target = e.target as HTMLElement | null
+      if (target?.closest('input, textarea, [contenteditable="true"]')) return
+      const text = e.clipboardData?.getData('text') ?? ''
+      const url = extractUrl(text) ?? (/^\S+\.\S+$/.test(text.trim()) ? normalizeUrl(text) : null)
+      if (!url) return
+      e.preventDefault()
+      navigate(`/save?url=${encodeURIComponent(url)}`)
+    }
+    document.addEventListener('paste', onPaste)
+    return () => document.removeEventListener('paste', onPaste)
+  }, [navigate])
 
   const closeSearch = () => {
     setSearchOpen(false)
@@ -55,8 +80,8 @@ export default function Home() {
   return (
     <main className="screen">
       <header className="screen-header">
-        <div>
-          <p className="muted">{dateLabel()}</p>
+        <div className="header-text">
+          <p className="muted small-13">{dateLabel()}</p>
           <h1 className="screen-title">Later</h1>
         </div>
         <div className="header-actions">
@@ -70,10 +95,16 @@ export default function Home() {
             {searchOpen ? <IconClose size={20} /> : <IconSearch size={20} />}
           </button>
           <button type="button" className="round-btn knob" aria-label="New board" onClick={() => setCreating(true)}>
-            <IconPlus size={22} />
+            <IconPlus size={20} />
           </button>
         </div>
       </header>
+
+      {!online && (
+        <p className="offline-chip well" role="status">
+          Offline. Changes will sync when you’re back online.
+        </p>
+      )}
 
       {searchOpen && (
         <input
@@ -90,26 +121,47 @@ export default function Home() {
 
       {searching ? (
         <section className="item-list" aria-label="Search results">
-          <p className="muted">
-            {results.length} {results.length === 1 ? 'result' : 'results'}
-          </p>
+          {results.length > 0 && (
+            <p className="muted small-13 list-count">
+              {results.length} {results.length === 1 ? 'result' : 'results'}
+            </p>
+          )}
           {results.map((item) => (
             <ItemCard key={item.id} item={item} board={boardById.get(item.boardId)} />
           ))}
+          {results.length === 0 && <EmptyState title="No links match">Try another word from a title or note.</EmptyState>}
         </section>
       ) : (
         <>
-          <section className="raise card">
-            <p className="card-label">Waiting for you</p>
-            <div className="card-row">
-              <p className="big-number">{dataReady ? todo : '–'}</p>
-              <span className="chip-lime">+{doneThisWeek} done this week</span>
+          <section className="raise card waiting">
+            <div className="card-head">
+              <span className="card-heading">Waiting for you</span>
+              <span className="well pill-label">Last 30 days</span>
+            </div>
+            <div className="waiting-row">
+              <span className="num big-number">{dataReady ? todo : '–'}</span>
+              <div className="waiting-side">
+                <span className="chip-lime">+{doneThisWeek} done this week</span>
+                <span className="muted small-13">{todo === 1 ? 'link to get back to' : 'links to get back to'}</span>
+              </div>
             </div>
             <SavedStrip items={items} />
             <Link to="/calendar" className="btn ink review-btn">
               Start weekly review
+              <span className="lime-circle" aria-hidden="true">
+                <IconArrow size={18} />
+              </span>
             </Link>
           </section>
+
+          <div className="section-head">
+            <h2 className="section-title">Boards</h2>
+            {boards.length > 0 && (
+              <span className="muted small-13">
+                {boards.length} {boards.length === 1 ? 'board' : 'boards'}
+              </span>
+            )}
+          </div>
 
           <section aria-label="Boards" className="board-grid">
             {boards.map((board) => {
@@ -118,25 +170,39 @@ export default function Home() {
               const pct = boardItems.length ? (done / boardItems.length) * 100 : 0
               return (
                 <Link key={board.id} to={`/board/${board.id}`} className="board-tile raise">
-                  <span className="board-dot" style={{ background: board.color }} aria-hidden="true" />
-                  <span className="tile-number">{boardItems.length - done}</span>
-                  <span className="tile-name">{board.name}</span>
-                  <span className="track well" aria-label={`${done} of ${boardItems.length} done`}>
-                    <span className="track-fill" style={{ width: `${pct}%`, background: board.color }} />
+                  <span className="tile-top">
+                    <span className="knob dot-knob" aria-hidden="true">
+                      <span className="board-dot ringed" style={{ background: board.color, color: board.color }} />
+                    </span>
+                    <span className="well tile-arrow" aria-hidden="true">
+                      <IconArrow size={14} />
+                    </span>
+                  </span>
+                  <span className="tile-count">
+                    <span className="num tile-number">{boardItems.length - done}</span>
+                    <span className="muted small">to do</span>
+                  </span>
+                  <span className="tile-bottom">
+                    <span className="tile-name">{board.name}</span>
+                    <span className="track well" aria-label={`${done} of ${boardItems.length} done`}>
+                      <span className="track-fill" style={{ width: `${pct}%`, background: board.color }} />
+                    </span>
                   </span>
                 </Link>
               )
             })}
             <button type="button" className="board-tile board-tile-new" onClick={() => setCreating(true)}>
               <span className="round-btn knob" aria-hidden="true">
-                <IconPlus size={22} />
+                <IconPlus size={20} />
               </span>
-              <span className="tile-name">New board</span>
+              New board
             </button>
           </section>
 
           {dataReady && boards.length === 0 && (
-            <p className="muted empty">Create your first board, then add a link with the + button.</p>
+            <EmptyState title="Start with a board">
+              Boards hold your links, like “Recipes” or “Japan trip”. Create one, then save a link with the + tab.
+            </EmptyState>
           )}
         </>
       )}

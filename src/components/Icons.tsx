@@ -49,7 +49,32 @@ export const IconCalendar = ({ size }: P) => (
     <path d="M4 10h16M9 3v4M15 3v4" />
   </Icon>
 )
-export const IconMore =({ size }: P) => (
+export const IconVideo = ({ size }: P) => (
+  <Icon size={size}>
+    <rect x="3" y="5" width="18" height="14" rx="4" />
+    <path d="M10 9l5 3-5 3z" fill="currentColor" />
+  </Icon>
+)
+export const IconCamera = ({ size }: P) => (
+  <Icon size={size}>
+    <rect x="3" y="3" width="18" height="18" rx="5" />
+    <circle cx="12" cy="12" r="4" />
+    <circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" />
+  </Icon>
+)
+export const IconLink = ({ size }: P) => (
+  <Icon size={size}>
+    <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
+    <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+  </Icon>
+)
+export const IconUp = ({ size }: P) => <Icon size={size}><path d="M6 15l6-6 6 6" /></Icon>
+export const IconDown = ({ size }: P) => <Icon size={size}><path d="M6 9l6 6 6-6" /></Icon>
+export const IconEdit = ({ size }: P) => <Icon size={size}><path d="M4 20h4L19 9l-4-4L4 16z" /></Icon>
+export const IconTrash = ({ size }: P) => (
+  <Icon size={size}><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></Icon>
+)
+export const IconMore = ({ size }: P) => (
   <Icon size={size}>
     <circle cx="5" cy="12" r="1.2" fill="currentColor" />
     <circle cx="12" cy="12" r="1.2" fill="currentColor" />

@@ -1,57 +1,102 @@
+import { useState, type MouseEvent } from 'react'
 import { useStore } from '../data/store'
 import { formatDayMonth } from '../lib/dates'
+import { getOpenYouTubeApp, isIOS } from '../lib/device'
 import { rememberOpened } from '../lib/lastOpened'
-import { shortUrl } from '../lib/links'
+import { shortUrl, youtubeAppUrl } from '../lib/links'
 import { SOURCE_LABEL, type Board, type Item } from '../lib/types'
+import { useLongPress } from '../lib/useLongPress'
 import { IconArrow, IconCheck } from './Icons'
+import ItemSheet from './ItemSheet'
+import SourceIcon from './SourceIcon'
 
-/** One saved link. Pass `board` where items from several boards are listed together. */
+/**
+ * One saved link. Long-press (or right-click) to edit, move or delete it.
+ * Pass `board` where items from several boards are listed together.
+ */
 export default function ItemCard({ item, board }: { item: Item; board?: Board }) {
-  const { setDone, markOpened } = useStore()
+  const { setDone, markOpened, showToast } = useStore()
+  const [editing, setEditing] = useState(false)
+  const press = useLongPress(() => setEditing(true))
   const title = item.title || shortUrl(item.url)
 
+  const toggle = () => {
+    const before = { done: item.done, doneAt: item.doneAt }
+    setDone(item.id, !item.done)
+    showToast(item.done ? 'Moved back to To do' : 'Marked done', {
+      label: 'Undo',
+      run: () => setDone(item.id, before.done, before.doneAt),
+    })
+  }
+
   // Opening never marks done: record the open, and ask on return (see DonePrompt).
-  const onOpen = () => {
+  const open = (e: MouseEvent<HTMLAnchorElement>) => {
     markOpened(item.id)
     if (!item.done) rememberOpened(item.id)
+
+    // Optional (Settings): on iPhone, jump straight into the YouTube app, falling back to the web link.
+    const appUrl = getOpenYouTubeApp() && isIOS() ? youtubeAppUrl(item.url) : null
+    if (appUrl) {
+      e.preventDefault()
+      const fallback = window.setTimeout(() => {
+        if (document.visibilityState === 'visible') window.location.href = item.url
+      }, 1500)
+      document.addEventListener('visibilitychange', () => window.clearTimeout(fallback), { once: true })
+      window.location.href = appUrl
+    }
   }
 
   return (
-    <article className="item raise">
-      <button
-        type="button"
-        role="checkbox"
-        aria-checked={item.done}
-        aria-label={item.done ? `Mark “${title}” as to do` : `Mark “${title}” as done`}
-        className={item.done ? 'check check-on ink' : 'check'}
-        onClick={() => setDone(item.id, !item.done)}
-      >
-        {item.done && <IconCheck size={18} />}
-      </button>
-      <div className="item-body">
-        <p className="item-meta">
-          {board && (
-            <span className="item-board">
-              <span className="board-dot small" style={{ background: board.color }} aria-hidden="true" />
-              {board.name} ·
+    <>
+      <article className={item.done ? 'item raise item-done' : 'item raise'} {...press}>
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={item.done}
+          aria-label={item.done ? `Mark “${title}” as to do` : `Mark “${title}” as done`}
+          className="check"
+          onClick={toggle}
+        >
+          {item.done ? (
+            <span className="check-on ink">
+              <IconCheck size={16} />
             </span>
+          ) : (
+            <span className="check-off knob" />
           )}
-          {SOURCE_LABEL[item.source]} · {formatDayMonth(item.createdAt)}
-          {item.opened && <span className="label-lime">Opened</span>}
-        </p>
-        <h3 className="item-title">{title}</h3>
-        {item.note && <p className="item-note">{item.note}</p>}
-      </div>
-      <a
-        className="round-btn ink"
-        href={item.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={onOpen}
-        aria-label={`Open “${title}”`}
-      >
-        <IconArrow size={20} />
-      </a>
-    </article>
+        </button>
+        <div className="item-body">
+          <p className="item-meta">
+            <SourceIcon source={item.source} />
+            {board && (
+              <span className="item-board">
+                <span className="board-dot tiny" style={{ background: board.color }} aria-hidden="true" />
+                {board.name} ·
+              </span>
+            )}
+            <span>
+              {SOURCE_LABEL[item.source]} · {formatDayMonth(item.createdAt)}
+            </span>
+            {item.opened && !item.done && <span className="label-lime">Opened</span>}
+          </p>
+          <h3 className="item-title">{title}</h3>
+          {item.note && <p className="item-note">{item.note}</p>}
+          <button type="button" className="sr-focusable" onClick={() => setEditing(true)}>
+            Edit, move or delete
+          </button>
+        </div>
+        <a
+          className="round-btn ink"
+          href={item.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={open}
+          aria-label={`Open “${title}”`}
+        >
+          <IconArrow size={18} />
+        </a>
+      </article>
+      {editing && <ItemSheet item={item} onClose={() => setEditing(false)} />}
+    </>
   )
 }

@@ -70,6 +70,16 @@ export function linkKey(raw: string): string {
   return `${host}${url.pathname.replace(/\/+$/, '')}${url.search}`
 }
 
+/** youtube:// link that opens the YouTube app on iOS, or null for non-YouTube links. */
+export function youtubeAppUrl(raw: string): string | null {
+  const key = linkKey(raw)
+  if (!key.startsWith('youtube:')) return null
+  const id = encodeURIComponent(key.slice('youtube:'.length))
+  return detectSource(raw) === 'youtube_short'
+    ? `youtube://www.youtube.com/shorts/${id}`
+    : `youtube://www.youtube.com/watch?v=${id}`
+}
+
 /** Title shared by another app, minus boilerplate such as Watch "…" on YouTube. */
 export function cleanSharedTitle(title: string, url: string): string {
   const t = title.trim()
@@ -82,6 +92,6 @@ export function cleanSharedTitle(title: string, url: string): string {
 export function shortUrl(raw: string): string {
   const url = parse(raw)
   if (!url) return raw
-  const text = url.hostname.replace(/^www\./, '') + url.pathname.replace(/\/$/, '')
+  const text = url.hostname.replace(/^www\./, '') + url.pathname.replace(/\/$/, '') + url.search
   return text.length > 42 ? `${text.slice(0, 41)}…` : text
 }

@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react'
 import { useStore } from '../data/store'
 import { clearLastOpened, readLastOpened } from '../lib/lastOpened'
 import { shortUrl } from '../lib/links'
+import { IconCheck } from './Icons'
 
-/** "Done with …?" bar, shown when coming back to Later after opening a link. */
+/** "Done with …?" card, shown when coming back to Later after opening a link. */
 export default function DonePrompt() {
-  const { items, dataReady, setDone } = useStore()
+  const { items, dataReady, setDone, showToast } = useStore()
   const [pendingId, setPendingId] = useState<string | null>(() => readLastOpened())
 
   useEffect(() => {
@@ -37,17 +38,26 @@ export default function DonePrompt() {
   const answer = (done: boolean) => {
     clearLastOpened()
     setPendingId(null)
-    if (done) setDone(item.id, true)
+    if (done) {
+      setDone(item.id, true)
+      showToast('Marked done', { label: 'Undo', run: () => setDone(item.id, false) })
+    }
   }
 
   return (
-    <div className="prompt ink" role="dialog" aria-label="Done with this link?">
-      <p className="prompt-text">Done with “{item.title || shortUrl(item.url)}”?</p>
+    <div className="prompt raise" role="dialog" aria-label="Done with this link?">
+      <div className="prompt-text">
+        <span className="muted small">Welcome back</span>
+        <p className="prompt-title">Done with “{item.title || shortUrl(item.url)}”?</p>
+      </div>
       <div className="prompt-actions">
-        <button type="button" className="btn prompt-no" onClick={() => answer(false)}>
+        <button type="button" className="btn well" onClick={() => answer(false)}>
           Not yet
         </button>
-        <button type="button" className="btn prompt-yes" onClick={() => answer(true)}>
+        <button type="button" className="btn ink" onClick={() => answer(true)}>
+          <span className="lime-tick" aria-hidden="true">
+            <IconCheck size={16} />
+          </span>
           Mark done
         </button>
       </div>

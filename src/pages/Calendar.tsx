@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import EmptyState from '../components/EmptyState'
 import { IconBack, IconForward } from '../components/Icons'
 import ItemCard from '../components/ItemCard'
 import { useStore } from '../data/store'
@@ -9,6 +10,7 @@ import {
   formatLongDay,
   formatMonth,
   formatMonthYear,
+  formatShortMonth,
   leadingBlanks,
   monthKey,
   parseMonthKey,
@@ -70,15 +72,22 @@ export default function CalendarPage() {
 
       <section className="raise card calendar" aria-label={formatMonthYear(month)}>
         <div className="month-switch">
-          <button type="button" className="round-btn knob" aria-label="Previous month" onClick={() => switchMonth(-1)}>
-            <IconBack size={20} />
-          </button>
           <h2 className="month-label" aria-live="polite">
             {formatMonthYear(month)}
           </h2>
-          <button type="button" className="round-btn knob" aria-label="Next month" onClick={() => switchMonth(1)}>
-            <IconForward size={20} />
-          </button>
+          <div className="month-buttons">
+            {!isThisMonth && (
+              <button type="button" className="chip chip-sm well" onClick={() => update({ m: monthKey(today), d: null })}>
+                This month
+              </button>
+            )}
+            <button type="button" className="round-btn knob small-btn" aria-label="Previous month" onClick={() => switchMonth(-1)}>
+              <IconBack size={18} />
+            </button>
+            <button type="button" className="round-btn knob small-btn" aria-label="Next month" onClick={() => switchMonth(1)}>
+              <IconForward size={18} />
+            </button>
+          </div>
         </div>
 
         <div className="cal-grid">
@@ -97,17 +106,17 @@ export default function CalendarPage() {
             const isToday = date.getTime() === today.getTime()
             const isFuture = date > today
             const isSelected = selected === day
-            const classes = ['cal-day', isToday && 'cal-today', isFuture && 'cal-future', isSelected && 'cal-selected ink']
+            const classes = ['cal-num', isToday && 'cal-today', isFuture && 'cal-future', isSelected ? 'ink' : dayItems.length ? 'knob' : '']
             return (
               <button
                 key={day}
                 type="button"
-                className={classes.filter(Boolean).join(' ')}
+                className="cal-day"
                 aria-pressed={isSelected}
                 aria-label={`${formatLongDay(date)}, ${dayItems.length} saved`}
                 onClick={() => update({ d: String(day) })}
               >
-                <span className="cal-num">{day}</span>
+                <span className={classes.filter(Boolean).join(' ')}>{day}</span>
                 <span className="cal-dots" aria-hidden="true">
                   {dayItems.slice(0, 3).map((item) => (
                     <span key={item.id} className="cal-dot" style={{ background: boardById.get(item.boardId)?.color ?? '#5E5E66' }} />
@@ -121,15 +130,15 @@ export default function CalendarPage() {
 
       <div className="stat-grid">
         <section className="raise card stat">
-          <p className="card-label">Saved this month</p>
-          <p className="stat-number">{summary.saved.length}</p>
+          <p className="muted small-13">Saved in {formatShortMonth(month)}</p>
+          <p className="num stat-number">{summary.saved.length}</p>
           <p className="muted small">
-            in {summary.boardCount} {summary.boardCount === 1 ? 'board' : 'boards'}
+            across {summary.boardCount} {summary.boardCount === 1 ? 'board' : 'boards'}
           </p>
         </section>
         <section className="raise card stat">
-          <p className="card-label">Done this month</p>
-          <p className="stat-number">{summary.doneInMonth}</p>
+          <p className="muted small-13">Done in {formatShortMonth(month)}</p>
+          <p className="num stat-number">{summary.doneInMonth}</p>
           <span className="track well" aria-hidden="true">
             <span className="track-fill" style={{ width: `${pctDone}%`, background: 'var(--ink)' }} />
           </span>
@@ -143,7 +152,7 @@ export default function CalendarPage() {
         <div className="list-head">
           {listTitle && <h2 className="list-title">{listTitle}</h2>}
           {selected !== 'all' && summary.saved.length > 0 && (
-            <button type="button" className="chip knob" onClick={() => update({ d: 'all' })}>
+            <button type="button" className="chip chip-sm well" onClick={() => update({ d: 'all' })}>
               See all {formatMonth(month)}
             </button>
           )}
@@ -151,8 +160,12 @@ export default function CalendarPage() {
         {listItems.map((item) => (
           <ItemCard key={item.id} item={item} board={boardById.get(item.boardId)} />
         ))}
-        {listTitle && listItems.length === 0 && <p className="muted empty">Nothing saved this day.</p>}
-        {!listTitle && <p className="muted empty">Tap a day to see what you saved.</p>}
+        {listTitle && listItems.length === 0 && (
+          <EmptyState title={selected === 'all' ? `Nothing saved in ${formatMonth(month)}` : 'Nothing saved this day'}>
+            {selected === 'all' ? 'Links you save show up here by day.' : 'Days with dots have links.'}
+          </EmptyState>
+        )}
+        {!listTitle && <EmptyState title="Pick a day">Tap a day to see what you saved, or see the whole month.</EmptyState>}
       </section>
     </main>
   )

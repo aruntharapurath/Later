@@ -16,7 +16,7 @@ export default function TabBar() {
         <Link
           key={label}
           to={to}
-          className={active ? 'tab tab-active knob' : 'tab'}
+          className={active ? 'tab tab-active' : 'tab'}
           aria-label={label}
           aria-current={active ? 'page' : undefined}
         >

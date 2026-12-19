@@ -2,6 +2,7 @@ const dayMonth = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'shor
 const longDay = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
 const monthYear = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' })
 const monthOnly = new Intl.DateTimeFormat('en-GB', { month: 'long' })
+const monthShort = new Intl.DateTimeFormat('en-GB', { month: 'short' })
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -11,6 +12,7 @@ export function formatDayMonth(date: Date | null): string {
 export const formatLongDay = (date: Date) => longDay.format(date)
 export const formatMonthYear = (date: Date) => monthYear.format(date)
 export const formatMonth = (date: Date) => monthOnly.format(date)
+export const formatShortMonth = (date: Date) => monthShort.format(date)
 
 export function startOfDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate())
