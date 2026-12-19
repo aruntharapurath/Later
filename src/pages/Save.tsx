@@ -2,12 +2,10 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { IconCheck, IconClose, IconPlus } from '../components/Icons'
 import BoardKindPicker from '../components/BoardKindPicker'
-import ColorPicker from '../components/ColorPicker'
 import { BoardPicker, GroupChoicePicker, useResolveGroup, type GroupChoice } from '../components/GroupPickers'
 import SourceIcon from '../components/SourceIcon'
 import TagPicker from '../components/TagPicker'
 import { isCollection } from '../lib/boards'
-import { isLightColor } from '../lib/color'
 import { getLastBoardId, setLastBoardId, useStore } from '../data/store'
 import { formatDayMonth } from '../lib/dates'
 import { groupOf } from '../lib/groups'
@@ -44,9 +42,6 @@ export default function Save() {
   const [tagChoice, setTagChoice] = useState<Record<string, boolean>>({})
   const [newOpen, setNewOpen] = useState(false)
   const [newName, setNewName] = useState('')
-  // null = the automatic default (next unused palette colour); set once you pick one.
-  const [newColor, setNewColor] = useState<string | null>(null)
-  const [colorOpen, setColorOpen] = useState(false)
   const [newKind, setNewKind] = useState<BoardKind>('todo')
   const [newGroup, setNewGroup] = useState<GroupChoice>({ kind: 'existing', id: null })
   const [error, setError] = useState<string | null>(null)
@@ -98,9 +93,7 @@ export default function Save() {
   const closeNewBoard = () => {
     setNewOpen(false)
     setNewName('')
-    setNewColor(null)
     setNewKind('todo')
-    setColorOpen(false)
     setError(null)
   }
 
@@ -110,7 +103,7 @@ export default function Save() {
     if (boardNameTaken(name)) return setError(`You already have a board called “${name}”.`)
     const resolved = resolveGroup(newGroup)
     if ('error' in resolved) return setError(resolved.error)
-    setBoardId(createBoard(name, newColor ?? nextBoardColor(), resolved.id, newKind))
+    setBoardId(createBoard(name, nextBoardColor(), resolved.id, newKind))
     closeNewBoard()
   }
 
@@ -139,10 +132,7 @@ export default function Save() {
           <IconCheck size={36} />
         </div>
         <h1 className="screen-title">Saved</h1>
-        <p className="saved-board">
-          <span className="board-dot" style={{ background: saved.board.color }} aria-hidden="true" />
-          {saved.label}
-        </p>
+        <p className="saved-board">{saved.label}</p>
         <p className="saved-title">{saved.title}</p>
         <p className="muted">Go back to the app you shared from, or close this tab.</p>
         <Link to="/" replace className="btn knob">
@@ -257,38 +247,23 @@ export default function Save() {
                   </button>
                 )}
               </div>
-              <div className="input-row">
-                <button
-                  type="button"
-                  className="color-dot-btn knob"
-                  aria-label={colorOpen ? 'Hide colours' : 'Change the new board’s colour'}
-                  aria-expanded={colorOpen}
-                  onClick={() => setColorOpen((o) => !o)}
-                >
-                  <span
-                    className={isLightColor(newColor ?? nextBoardColor()) ? 'board-dot big-dot outlined' : 'board-dot big-dot'}
-                    style={{ background: newColor ?? nextBoardColor() }}
-                  />
-                </button>
-                <input
-                  className="input well"
-                  aria-label="New board name"
-                  placeholder="New board name"
-                  value={newName}
-                  maxLength={40}
-                  onChange={(e) => {
-                    setNewName(e.target.value)
-                    setError(null)
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault()
-                      createInline()
-                    }
-                  }}
-                />
-              </div>
-              {colorOpen && <ColorPicker value={newColor ?? nextBoardColor()} onChange={setNewColor} />}
+              <input
+                className="input well"
+                aria-label="New board name"
+                placeholder="New board name"
+                value={newName}
+                maxLength={40}
+                onChange={(e) => {
+                  setNewName(e.target.value)
+                  setError(null)
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    createInline()
+                  }
+                }}
+              />
               <BoardKindPicker value={newKind} onChange={setNewKind} />
               <span className="field-label">Group</span>
               <GroupChoicePicker

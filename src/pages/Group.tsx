@@ -8,7 +8,6 @@ import GroupBadge from '../components/GroupIcon'
 import { IconBack, IconMore } from '../components/Icons'
 import { useStore } from '../data/store'
 import { groupStats } from '../lib/groups'
-import { GROUP_COLORS } from '../lib/types'
 
 type SheetKind = 'edit' | 'delete' | 'newBoard'
 
@@ -42,7 +41,6 @@ export default function GroupPage() {
     )
   }
 
-  const c = GROUP_COLORS[group.color]
   const stats = groupStats(boards, items, group.id)
   const open = (kind: SheetKind) => {
     setMenuOpen(false)
@@ -90,9 +88,7 @@ export default function GroupPage() {
             <GroupBadge group={group} size={22} />
             Group
           </span>
-          <h1 className="screen-title" style={{ color: c.text }}>
-            {group.name}
-          </h1>
+          <h1 className="screen-title">{group.name}</h1>
         </div>
         <p className="board-count">
           <span className="num">{stats.tracksDone ? stats.todo : stats.links}</span>

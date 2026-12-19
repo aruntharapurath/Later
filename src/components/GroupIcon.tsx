@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { GROUP_COLORS, type Group, type GroupIconKey } from '../lib/types'
+import type { Group, GroupIconKey } from '../lib/types'
 
 const PATHS: Record<GroupIconKey, { label: string; svg: ReactNode }> = {
   learn: {
@@ -101,19 +101,18 @@ export function GroupGlyph({ icon, size = 20 }: { icon: GroupIconKey; size?: num
   )
 }
 
-/** The tinted circle with the group's icon, or its first letter when it has no icon. */
+/** The black circle with the group's icon, or its first letter when it has no icon. */
 export default function GroupBadge({
   group,
   size = 36,
 }: {
-  group: Pick<Group, 'name' | 'color' | 'icon'>
+  group: Pick<Group, 'name' | 'icon'>
   size?: number
 }) {
-  const c = GROUP_COLORS[group.color]
   return (
     <span
       className="group-badge"
-      style={{ width: size, height: size, background: c.tint, color: c.strong, fontSize: size * 0.44 }}
+      style={{ width: size, height: size, fontSize: size * 0.44 }}
       aria-hidden="true"
     >
       {group.icon ? <GroupGlyph icon={group.icon} size={Math.round(size * 0.52)} /> : (group.name.trim()[0] ?? '?').toUpperCase()}

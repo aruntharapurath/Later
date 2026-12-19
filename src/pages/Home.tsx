@@ -15,6 +15,7 @@ import { extractUrl, normalizeUrl, shortUrl } from '../lib/links'
 import { groupStats } from '../lib/groups'
 import { savedPerDay, searchItems } from '../lib/stats'
 import { tagsOf } from '../lib/tags'
+import { toggleTheme } from '../lib/theme'
 import type { Item } from '../lib/types'
 
 const dateLabel = () =>
@@ -95,7 +96,11 @@ export default function Home() {
       <header className="screen-header">
         <div className="header-text">
           <p className="muted small-13">{dateLabel()}</p>
-          <h1 className="screen-title">Later</h1>
+          <h1 className="screen-title">
+            <button type="button" className="title-toggle" onClick={toggleTheme}>
+              Later
+            </button>
+          </h1>
         </div>
         <div className="header-actions">
           <button

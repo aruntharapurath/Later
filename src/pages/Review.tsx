@@ -4,6 +4,7 @@ import EmptyState from '../components/EmptyState'
 import { IconArrow, IconCheck, IconClose, IconNext, IconPin, IconTrash } from '../components/Icons'
 import SourceIcon from '../components/SourceIcon'
 import TagLabels from '../components/TagLabels'
+import Track from '../components/Track'
 import { useStore } from '../data/store'
 import { trackedItems } from '../lib/boards'
 import { addDays, formatDayMonth, startOfDay } from '../lib/dates'
@@ -120,9 +121,7 @@ export default function Review() {
           <div className="review-progress" aria-label={`Link ${Math.min(at + 1, total)} of ${total}`}>
             <span className="num">{Math.min(at + 1, total)}</span>
             <span className="muted">/ {total}</span>
-            <span className="track well review-track" aria-hidden="true">
-              <span className="track-fill" style={{ width: `${(at / total) * 100}%`, background: 'var(--ink)' }} />
-            </span>
+            <Track pct={(at / total) * 100} className="review-track" />
           </div>
 
           <article className="review-card raise" aria-live="polite">
@@ -130,7 +129,6 @@ export default function Review() {
               <SourceIcon source={current.source} />
               {board && (
                 <span className="item-board">
-                  <span className="board-dot tiny" style={{ background: board.color }} aria-hidden="true" />
                   {board.name} ·
                 </span>
               )}

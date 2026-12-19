@@ -4,6 +4,7 @@ import BoardFormSheet from '../components/BoardFormSheet'
 import DeleteBoardSheet from '../components/DeleteBoardSheet'
 import EmptyState from '../components/EmptyState'
 import { IconBack, IconCheck, IconDown, IconMore, IconPlus } from '../components/Icons'
+import GroupBadge from '../components/GroupIcon'
 import ItemCard from '../components/ItemCard'
 import TagsSheet from '../components/TagsSheet'
 import { useStore } from '../data/store'
@@ -12,7 +13,7 @@ import { readBoardView, saveBoardView, type BoardView } from '../lib/boardView'
 import { groupOf } from '../lib/groups'
 import { sortForBoard } from '../lib/stats'
 import { tagsByUse, tagsOf } from '../lib/tags'
-import { GROUP_COLORS, type Source } from '../lib/types'
+import type { Source } from '../lib/types'
 
 type Filter = 'all' | Source
 const FILTERS: Array<{ value: Filter; label: string }> = [
@@ -162,10 +163,10 @@ export default function BoardPage() {
       <header className="board-header">
         <div className="board-header-text">
           <span className="board-kicker">
-            <span className="board-dot ringed small" style={{ background: board.color, color: board.color }} aria-hidden="true" />
+            {group && <GroupBadge group={group} size={22} />}
             {group ? (
               <>
-                <Link to={backTo} className="kicker-link" style={{ color: GROUP_COLORS[group.color].text }}>
+                <Link to={backTo} className="kicker-link">
                   {group.name}
                 </Link>
                 <span aria-hidden="true">›</span> Board
@@ -203,7 +204,7 @@ export default function BoardPage() {
         <>
           {!grouped && (
             <div className="tag-scroll" role="group" aria-label="Filter by tag">
-              <button type="button" aria-pressed={!activeTag} className={activeTag ? 'chip chip-sm well' : 'chip chip-sm ink'} onClick={() => setTagId(null)}>
+              <button type="button" aria-pressed={!activeTag} className={activeTag ? 'chip chip-sm knob' : 'chip chip-sm ink'} onClick={() => setTagId(null)}>
                 All <span className="chip-count">{sorted.length}</span>
               </button>
               {tags.map((t) => (
@@ -211,7 +212,7 @@ export default function BoardPage() {
                   key={t.id}
                   type="button"
                   aria-pressed={activeTag?.id === t.id}
-                  className={activeTag?.id === t.id ? 'chip chip-sm ink' : 'chip chip-sm well'}
+                  className={activeTag?.id === t.id ? 'chip chip-sm ink' : 'chip chip-sm knob'}
                   onClick={() => setTagId(activeTag?.id === t.id ? null : t.id)}
                 >
                   {t.name} <span className="chip-count">{withTag(t.id).length}</span>
@@ -276,7 +277,7 @@ export default function BoardPage() {
               key={f.value}
               type="button"
               aria-pressed={filter === f.value}
-              className={filter === f.value ? 'chip chip-sm ink' : 'chip chip-sm well'}
+              className={filter === f.value ? 'chip chip-sm ink' : 'chip chip-sm knob'}
               onClick={() => setFilter(f.value)}
             >
               {f.label}

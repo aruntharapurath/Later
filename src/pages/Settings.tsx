@@ -10,7 +10,7 @@ import { isCollection, linkCount } from '../lib/boards'
 import { getOpenYouTubeApp, setOpenYouTubeApp } from '../lib/device'
 import { downloadExport } from '../lib/exportData'
 import { boardSections } from '../lib/groups'
-import { GROUP_COLORS, type Board, type Group } from '../lib/types'
+import type { Board, Group } from '../lib/types'
 
 const SAVE_URL_PREFIX = `${window.location.origin}/save?url=`
 
@@ -98,9 +98,7 @@ export default function Settings() {
                 <li key={g.id} className="board-row">
                   <GroupBadge group={g} size={30} />
                   <div className="board-row-text">
-                    <p className="board-row-name" style={{ color: GROUP_COLORS[g.color].text }}>
-                      {g.name}
-                    </p>
+                    <p className="board-row-name">{g.name}</p>
                     <p className="muted small">
                       {n} {n === 1 ? 'board' : 'boards'}
                     </p>
@@ -140,7 +138,7 @@ export default function Settings() {
           sections.map(({ group, boards: list }) => (
             <div key={group?.id ?? 'other'} className="settings-section">
               {groups.length > 0 && (
-                <p className="board-picker-head" style={group ? { color: GROUP_COLORS[group.color].text } : undefined}>
+                <p className={group ? 'board-picker-head in-group' : 'board-picker-head'}>
                   {group && <GroupBadge group={group} size={20} />}
                   {group ? group.name : 'Other boards'}
                 </p>
@@ -148,7 +146,6 @@ export default function Settings() {
               <ul className="board-rows">
                 {list.map((b, i) => (
                   <li key={b.id} className="board-row">
-                    <span className="board-dot ringed small" style={{ background: b.color, color: b.color }} aria-hidden="true" />
                     <div className="board-row-text">
                       <p className="board-row-name">{b.name}</p>
                       <p className="muted small">{counts(b)}</p>

@@ -78,7 +78,6 @@ export default function ItemCard({ item, board }: { item: Item; board?: Board })
             <SourceIcon source={item.source} />
             {board && (
               <span className="item-board">
-                <span className="board-dot tiny" style={{ background: board.color }} aria-hidden="true" />
                 {board.name} ·
               </span>
             )}

@@ -58,7 +58,7 @@ All data sits under the signed-in user: `users/{uid}/boards/{boardId}` and `user
 | Field | Type | Notes |
 | --- | --- | --- |
 | name | string | Unique per user, case-insensitive |
-| color | string | Hex from the board palette |
+| color | string | Hex from the board palette. Stored but not shown (see Visual style) |
 | order | number | Position on Home |
 | kind | string | Phase 7. `todo` or `collection`; missing means `todo` |
 | tags | array | Phase 8. `{ id, name }` for each tag on this board; missing means none |
@@ -114,12 +114,12 @@ Four main screens plus a small Settings screen, linked by a floating dark tab ba
 
 - Header: today’s date, large “Later” title, round Search and New board buttons.
 - “Waiting for you” card: total to-do count as a big number, “+N done this week” chip, a bar strip of links saved per day over the last 30 days (today in lime), and a “Start weekly review” button that opens Calendar.
-- Boards grid, two columns: colour dot, to-do count as a big number, board name, done progress bar. Tap opens the board. Last tile is “+ New board”.
+- Boards grid, two columns: board name, to-do count as a big number, done progress bar. Tap opens the board. Last tile is “+ New board”.
 - Search filters items by title and note across all boards, client-side.
 
 **Board** (`/board/:id`)
 
-- Back button, options menu (rename, change colour, delete), board name, “done / total” count.
+- Back button, options menu (edit, tags, delete), board name, “done / total” count.
 - To do / Done switch, then source filter chips: All, Instagram, YouTube, Shorts, Others (any other link, such as an article or a PDF).
 - Item card: round checkbox on the left (outlined when to do, black with a lime tick when done), source and date line, “Opened” label if opened, title, note, and a black round arrow button that opens the link.
 - Tapping the checkbox toggles `done` immediately, with a short undo toast.
@@ -127,7 +127,7 @@ Four main screens plus a small Settings screen, linked by a floating dark tab ba
 
 **Calendar** (`/calendar`)
 
-- Month grid (Monday first) with a month switcher. Each day with saved items shows up to three dots in board colours. Today has a lime ring; future days are plain.
+- Month grid (Monday first) with a month switcher. Days with saved items are filled with neon: light for one link, stronger for two, full for three or more, with a small key below. Today has a black ring; future days are plain.
 - Two stat cards: saved this month (with number of boards) and done this month (with progress bar).
 - Tapping a day lists that day’s items; “See all \<month>” lists the whole month, newest first. Items use the same card, checkbox and open button as Board.
 
@@ -138,7 +138,7 @@ Four main screens plus a small Settings screen, linked by a floating dark tab ba
 
 **Settings** (`/settings`)
 
-- Signed-in account and sign out, manage boards (reorder, rename, colour, delete), export all data as JSON, and the YouTube “open directly” toggle (see Opening links).
+- Signed-in account and sign out, manage boards (reorder, edit, delete), export all data as JSON, and the YouTube “open directly” toggle (see Opening links).
 
 ## Saving links
 
@@ -215,7 +215,8 @@ A light “soft 3D” look: raised cards and buttons, pressed-in fields and trac
 | Ink | #141416 | Primary text, primary buttons, tab bar |
 | Muted text | #5E5E66 | Secondary text (passes 4.5:1 on Ground) |
 | Lime accent | #D6F84C | Ticks, “Opened” label, today, key button highlight |
-| Board palette | #4B4BD8, #E0484D, #0FA08F, #E08A0B, #C83D92 | Board colour dots, progress fills |
+| Soft lime | #EBF8B0 | Tag labels on links |
+| Calendar shades | #EAF7B2, #D9F25F, #BFE61C | One, two, and three or more links saved that day |
 
 **Depth recipes**
 
@@ -252,7 +253,7 @@ Some boards are worked through (AI, PC). Others are kept to come back to (Mobili
 | 30-day strip on Home | Counted | Counted (it shows saves) |
 | Weekly review | Included | Skipped |
 | “Done with …?” prompt | Shown on return | Never shown |
-| Calendar: days, dots, “Saved in” | Counted | Counted |
+| Calendar: days, shades, “Saved in” | Counted | Counted |
 | Calendar: “Done in” and its progress bar | Counted | Not counted |
 | Search, pins, “Opened” label, export | Yes | Yes |
 
@@ -281,7 +282,7 @@ Tags split a growing board into areas, such as Hips, Lower body and Back on Mobi
 - The chip row appears once the board has a tag. Until then the board looks as it does now, and the options menu has “Add tags”.
 - With tags, the source filter (Instagram, YouTube, Shorts, Others) moves into one small button, so there is only one row of chips.
 - **Group by tag** switch: collapsible sections, one per tag with its count, then “No tag”. Empty sections are hidden, and the sections replace the chip row. The first section starts open. A link with two tags appears in both sections and is still one link. The switch and the open sections are remembered per board on this device.
-- Cards show their tags as small labels. All tags use the board’s colour; tags have no colour of their own.
+- Cards show their tags as small labels. All tag labels are soft lime; tags have no colour of their own.
 
 **Adding tags to links**
 
@@ -309,12 +310,12 @@ Build in six small phases. Finish each one, deploy it, and check it on the real 
    - Check: added to the iPhone home screen, it opens full-screen; tapping a YouTube and an Instagram item lands in those apps (via Safari is fine); the prompt shows on return.
 4. **Share flows.** The `/save` page with board chips and inline new board; Android `share_target`; the iPhone Shortcut; duplicate check.
    - Check: share a reel from Instagram on the iPhone and a YouTube video on Android; each is saved in under 10 seconds.
-5. **Calendar and Home stats.** Calendar month grid with dots, day and month lists, stat cards; Home “Waiting for you” card, bar strip and search.
+5. **Calendar and Home stats.** Calendar month grid with saved days marked, day and month lists, stat cards; Home “Waiting for you” card, bar strip and search.
    - Check: counts match the items in Firestore; switching months works.
 6. **Polish.** Full soft-3D styling from the Visual style section, empty states, undo toast, Settings with JSON export, offline behaviour.
    - Check: screens match the mockup; the app opens and shows boards with no network; in a 1440 px desktop browser the layout stays centred and readable.
 
-Phases 1–6 are built. Added since, outside the phases: a board colour picker, pin to top, a weekly review screen (`/review`) and board groups (`users/{uid}/groups`, with `groupId` on each board).
+Phases 1–6 are built. Added since, outside the phases: pin to top, a weekly review screen (`/review`) and board groups (`users/{uid}/groups`, with `groupId` on each board). The app uses only black, white, grey and neon: groups and boards no longer have visible colours, selected chips are black with neon text, and progress bars are neon on black. Their saved colours are kept in the data. Tapping the “Later” title on Home switches a dark look on or off. It is meant to be hidden, so nothing in the app points to it; the choice is remembered on that device.
 
 7. **Board types.** (Built.) To-do list or Collection for each board, and every count that depends on it. See “Board types”.
    - Check: switch Mobility to a collection. Its checkboxes go, “Waiting for you” drops by its to-do count and the weekly review skips it. Switch it back and anything done is still done.

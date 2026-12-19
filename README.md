@@ -43,7 +43,7 @@ It installs to the home screen on iPhone, Android and desktop, syncs between dev
 
 | Calendar | Settings | Sign in |
 | :---: | :---: | :---: |
-| <img src="docs/media/calendar.png" width="240" alt="Month calendar with coloured dots on days with saved links"> | <img src="docs/media/settings.png" width="240" alt="Settings with the account, groups and boards"> | <img src="docs/media/sign-in.png" width="240" alt="Sign-in screen with a Google button"> |
+| <img src="docs/media/calendar.png" width="240" alt="Month calendar with days shaded neon by how many links were saved"> | <img src="docs/media/settings.png" width="240" alt="Settings with the account, groups and boards"> | <img src="docs/media/sign-in.png" width="240" alt="Sign-in screen with a Google button"> |
 | What you saved, day by day | Organise boards, export data | Google sign-in |
 
 <details>
@@ -59,7 +59,7 @@ The screenshots and recording use sample data.
 - **Save from the share sheet.** Android shares straight to the installed app; iPhone uses a Shortcut. You can also paste a link by hand.
 - **Any web link.** Instagram, YouTube and Shorts each have a filter. Articles, online PDFs and everything else are under Others.
 - **Clean links.** Tracking parameters are removed, and Later tells you if you've already saved a link.
-- **Boards and groups.** Put boards such as AI and PC inside a group such as Learn, each with its own colour.
+- **Boards and groups.** Put boards such as AI and PC inside a group such as Learn, with an icon for each group.
 - **To-do lists and collections.** Choose per board. To-do lists have To do and Done; collections have nothing to tick off. You can switch at any time.
 - **Tags.** Split a board into areas such as Hips and Back, then filter by tag or group the board into sections. Later suggests a tag when its name is in the title.
 - **Pin and undo.** Keep important links at the top, and undo mistakes.
@@ -149,7 +149,7 @@ src/
   pages/        One file per screen
   components/   Cards, sheets, pickers and the tab bar
   data/         Sign-in and the Firestore store
-  lib/          Links, dates, stats, groups, tags and colours
+  lib/          Links, dates, stats, groups and tags
 docs/
   SPEC.md       The build spec
   iphone-shortcut-guide.pdf   How to set up sharing on iPhone

@@ -1,51 +1,22 @@
 import { useStore } from '../data/store'
-import { GROUP_COLOR_KEYS, GROUP_COLORS, type Board, type Group, type GroupColorKey, type GroupIconKey } from '../lib/types'
+import type { Board, Group, GroupColorKey, GroupIconKey } from '../lib/types'
 import { boardSections } from '../lib/groups'
 import GroupBadge, { GROUP_ICON_KEYS, GroupGlyph, groupIconLabel } from './GroupIcon'
-import { IconCheck, IconPlus } from './Icons'
+import { IconPlus } from './Icons'
 import type { ReactNode } from 'react'
-
-/** The six light group colours. */
-export function GroupColorPicker({ value, onChange }: { value: GroupColorKey; onChange: (c: GroupColorKey) => void }) {
-  return (
-    <div className="swatches" role="radiogroup" aria-label="Group colour">
-      {GROUP_COLOR_KEYS.map((key) => {
-        const c = GROUP_COLORS[key]
-        const selected = key === value
-        return (
-          <button
-            key={key}
-            type="button"
-            role="radio"
-            aria-checked={selected}
-            aria-label={c.label}
-            className="swatch group-swatch"
-            style={{ background: c.tint, color: c.text }}
-            onClick={() => onChange(key)}
-          >
-            {selected && <IconCheck size={18} />}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
 
 /** Optional icon; "Aa" means none (the group's first letter shows instead). */
 export function GroupIconPicker({
   value,
-  color,
   onChange,
 }: {
   value: GroupIconKey | null
-  color: GroupColorKey
   onChange: (i: GroupIconKey | null) => void
 }) {
-  const c = GROUP_COLORS[color]
-  const style = (on: boolean) => (on ? { background: c.tint, color: c.strong, boxShadow: `0 0 0 2px ${c.strong}` } : undefined)
+  const look = (on: boolean) => (on ? 'icon-choice ink' : 'icon-choice knob')
   return (
     <div className="icon-grid" role="radiogroup" aria-label="Group icon">
-      <button type="button" role="radio" aria-checked={value === null} aria-label="No icon, use the first letter" className="icon-choice knob" style={style(value === null)} onClick={() => onChange(null)}>
+      <button type="button" role="radio" aria-checked={value === null} aria-label="No icon, use the first letter" className={look(value === null)} onClick={() => onChange(null)}>
         Aa
       </button>
       {GROUP_ICON_KEYS.map((key) => (
@@ -55,8 +26,7 @@ export function GroupIconPicker({
           role="radio"
           aria-checked={value === key}
           aria-label={groupIconLabel(key)}
-          className="icon-choice knob"
-          style={style(value === key)}
+          className={look(value === key)}
           onClick={() => onChange(key)}
         >
           <GroupGlyph icon={key} size={20} />
@@ -68,11 +38,12 @@ export function GroupIconPicker({
 
 export interface GroupDraft {
   name: string
+  /** Stored with the group but not shown since the black and neon look. */
   color: GroupColorKey
   icon: GroupIconKey | null
 }
 
-/** Name, colour and icon for a new or edited group. */
+/** Name and icon for a new or edited group. */
 export function GroupFields({
   draft,
   onChange,
@@ -98,8 +69,7 @@ export function GroupFields({
           onChange={(e) => onChange({ ...draft, name: e.target.value })}
         />
       </div>
-      <GroupColorPicker value={draft.color} onChange={(color) => onChange({ ...draft, color })} />
-      <GroupIconPicker value={draft.icon} color={draft.color} onChange={(icon) => onChange({ ...draft, icon })} />
+      <GroupIconPicker value={draft.icon} onChange={(icon) => onChange({ ...draft, icon })} />
     </>
   )
 }
@@ -194,7 +164,7 @@ export function BoardPicker({
       {sections.map(({ group, boards: list }) => (
         <div key={group?.id ?? 'other'} className="board-picker-section">
           {grouped && (
-            <p className="board-picker-head" style={group ? { color: GROUP_COLORS[group.color].text } : undefined}>
+            <p className={group ? 'board-picker-head in-group' : 'board-picker-head'}>
               {group && <GroupBadge group={group} size={20} />}
               {group ? group.name : 'Other'}
             </p>
@@ -209,7 +179,6 @@ export function BoardPicker({
                 className={b.id === value ? 'chip ink' : 'chip knob'}
                 onClick={() => onChange(b.id)}
               >
-                <span className="board-dot small" style={{ background: b.color }} aria-hidden="true" />
                 {b.name}
               </button>
             ))}

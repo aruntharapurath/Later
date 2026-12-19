@@ -4,7 +4,7 @@ import type { Group } from '../lib/types'
 import { GroupFields, type GroupDraft } from './GroupPickers'
 import Sheet from './Sheet'
 
-/** Create a group, or edit one's name, colour and icon. */
+/** Create a group, or edit one's name and icon. */
 export default function GroupFormSheet({
   group,
   onClose,

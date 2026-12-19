@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom'
 import type { GroupStats } from '../lib/groups'
-import { GROUP_COLORS, type Group } from '../lib/types'
+import type { Group } from '../lib/types'
 import GroupBadge from './GroupIcon'
 import { IconBack } from './Icons'
+import Track from './Track'
 
 /** One group as a full-width card on Home: icon, name, its boards, progress and to-do count. */
 export default function GroupRow({ group, stats }: { group: Group; stats: GroupStats }) {
-  const c = GROUP_COLORS[group.color]
   const pct = stats.total ? (stats.done / stats.total) * 100 : 0
   const count = stats.tracksDone ? stats.todo : stats.links
   const countLabel = stats.tracksDone ? 'to do' : count === 1 ? 'link' : 'links'
@@ -17,14 +17,10 @@ export default function GroupRow({ group, stats }: { group: Group; stats: GroupS
         <GroupBadge group={group} size={38} />
       </span>
       <span className="group-row-body">
-        <span className="group-row-name" style={{ color: c.text }}>
-          {group.name}
-        </span>
+        <span className="group-row-name">{group.name}</span>
         <span className="group-row-boards">{names || 'No boards yet'}</span>
         {stats.tracksDone && (
-          <span className="track well group-row-track" aria-hidden="true">
-            <span className="track-fill" style={{ width: `${pct}%`, background: c.strong }} />
-          </span>
+          <Track pct={pct} className="group-row-track" />
         )}
         <span className="group-row-meta">
           {stats.tracksDone && (

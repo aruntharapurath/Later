@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import EmptyState from '../components/EmptyState'
 import { IconBack, IconForward } from '../components/Icons'
 import ItemCard from '../components/ItemCard'
+import Track from '../components/Track'
 import { useStore } from '../data/store'
 import {
   addMonths,
@@ -19,6 +20,9 @@ import {
 } from '../lib/dates'
 import { trackedItems } from '../lib/boards'
 import { summarizeMonth } from '../lib/stats'
+
+/** A day's shade: light for one link, full neon for this many or more. */
+const MAX_SHADE = 3
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
@@ -107,7 +111,8 @@ export default function CalendarPage() {
             const isToday = date.getTime() === today.getTime()
             const isFuture = date > today
             const isSelected = selected === day
-            const classes = ['cal-num', isToday && 'cal-today', isFuture && 'cal-future', isSelected ? 'ink' : dayItems.length ? 'knob' : '']
+            const shade = Math.min(dayItems.length, MAX_SHADE)
+            const classes = ['cal-num', isToday && 'cal-today', isFuture && 'cal-future', isSelected ? 'ink' : shade > 0 && `cal-shade-${shade}`]
             return (
               <button
                 key={day}
@@ -118,15 +123,18 @@ export default function CalendarPage() {
                 onClick={() => update({ d: String(day) })}
               >
                 <span className={classes.filter(Boolean).join(' ')}>{day}</span>
-                <span className="cal-dots" aria-hidden="true">
-                  {dayItems.slice(0, 3).map((item) => (
-                    <span key={item.id} className="cal-dot" style={{ background: boardById.get(item.boardId)?.color ?? '#5E5E66' }} />
-                  ))}
-                </span>
               </button>
             )
           })}
         </div>
+
+        <p className="cal-key" aria-hidden="true">
+          1 link
+          <span className="cal-shade-1" />
+          <span className="cal-shade-2" />
+          <span className="cal-shade-3" />
+          {MAX_SHADE} or more
+        </p>
       </section>
 
       <div className="stat-grid">
@@ -140,9 +148,7 @@ export default function CalendarPage() {
         <section className="raise card stat">
           <p className="muted small-13">Done in {formatShortMonth(month)}</p>
           <p className="num stat-number">{summary.doneInMonth}</p>
-          <span className="track well" aria-hidden="true">
-            <span className="track-fill" style={{ width: `${pctDone}%`, background: 'var(--ink)' }} />
-          </span>
+          <Track pct={pctDone} />
           <p className="muted small">
             {summary.savedAndDone} of {summary.savedTracked} to-dos done
           </p>
@@ -163,7 +169,7 @@ export default function CalendarPage() {
         ))}
         {listTitle && listItems.length === 0 && (
           <EmptyState title={selected === 'all' ? `Nothing saved in ${formatMonth(month)}` : 'Nothing saved this day'}>
-            {selected === 'all' ? 'Links you save show up here by day.' : 'Days with dots have links.'}
+            {selected === 'all' ? 'Links you save show up here by day.' : 'Highlighted days have links.'}
           </EmptyState>
         )}
         {!listTitle && <EmptyState title="Pick a day">Tap a day to see what you saved, or see the whole month.</EmptyState>}
