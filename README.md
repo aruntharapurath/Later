@@ -46,11 +46,12 @@ It installs to the home screen on iPhone, Android and desktop, syncs between dev
 | <img src="docs/media/calendar.png" width="240" alt="Month calendar with days shaded neon by how many links were saved"> | <img src="docs/media/settings.png" width="240" alt="Settings with the account, groups and boards"> | <img src="docs/media/sign-in.png" width="240" alt="Sign-in screen with a Google button"> |
 | What you saved, day by day | Organise boards, export data | Google sign-in |
 
-<details>
-<summary>Desktop</summary>
-<br>
-<img src="docs/media/desktop.png" alt="Home in a desktop browser, centred in one column">
-</details>
+### On bigger screens
+
+| Desktop | Tablet |
+| :---: | :---: |
+| <img src="docs/media/desktop.png" width="560" alt="Home on a desktop: a side menu with the groups, links waiting, and the groups in two columns"> | <img src="docs/media/tablet.png" width="250" alt="Home on a tablet: links waiting, with the groups in two columns below"> |
+| A side menu with your groups | Two columns, with the same menu as on a phone |
 
 The screenshots and recording use sample data.
 
@@ -66,6 +67,7 @@ The screenshots and recording use sample data.
 - **"Done with this?" prompt.** Opening a link never marks it done. On a to-do list, Later asks when you come back.
 - **Weekly review.** Go through the past week's to-do links one by one: done, keep or delete.
 - **Calendar and search.** Find links by the day you saved them, or by title, note and tag.
+- **Phone, tablet and desktop.** The layout adapts to the screen, from one column on a phone to a side menu on a desktop.
 - **Works offline.** Changes sync when you're back online.
 - **Your data stays yours.** Export everything as JSON at any time.
 
@@ -147,7 +149,7 @@ Every push to `main` is type-checked and built by [GitHub Actions](.github/workf
 ```text
 src/
   pages/        One file per screen
-  components/   Cards, sheets, pickers and the tab bar
+  components/   Cards, sheets, pickers, the tab bar and the side menu
   data/         Sign-in and the Firestore store
   lib/          Links, dates, stats, groups and tags
 docs/
