@@ -1,0 +1,44 @@
+import type { ReactNode } from 'react'
+
+function Icon({ size = 20, children }: { size?: number; children: ReactNode }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {children}
+    </svg>
+  )
+}
+
+type P = { size?: number }
+
+export const IconPlus = ({ size }: P) => <Icon size={size}><path d="M12 5v14M5 12h14" /></Icon>
+export const IconBack = ({ size }: P) => <Icon size={size}><path d="M15 18l-6-6 6-6" /></Icon>
+export const IconArrow = ({ size }: P) => <Icon size={size}><path d="M7 17L17 7M8 7h9v9" /></Icon>
+export const IconCheck = ({ size }: P) => <Icon size={size}><path d="M5 12.5l4.5 4.5L19 7" /></Icon>
+export const IconHome = ({ size }: P) => (
+  <Icon size={size}><path d="M4 11l8-7 8 7v8.5a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19.5z" /></Icon>
+)
+export const IconSettings = ({ size }: P) => (
+  <Icon size={size}>
+    <path d="M4 7h9M19 7h1M4 17h3M13 17h7" />
+    <circle cx="16" cy="7" r="2.5" />
+    <circle cx="10" cy="17" r="2.5" />
+  </Icon>
+)
+export const IconMore = ({ size }: P) => (
+  <Icon size={size}>
+    <circle cx="5" cy="12" r="1.2" fill="currentColor" />
+    <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+    <circle cx="19" cy="12" r="1.2" fill="currentColor" />
+  </Icon>
+)

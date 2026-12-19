@@ -1,13 +1,43 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
+import TabBar from './components/TabBar'
+import Toast from './components/Toast'
+import { useStore } from './data/store'
+import BoardPage from './pages/Board'
 import Home from './pages/Home'
+import Save from './pages/Save'
+import Settings from './pages/Settings'
+import SignIn from './pages/SignIn'
 
 export default function App() {
+  const { status } = useStore()
+
+  if (status === 'loading') {
+    return (
+      <div className="app">
+        <p className="splash">Later</p>
+      </div>
+    )
+  }
+
+  if (status === 'signedOut') {
+    return (
+      <div className="app">
+        <SignIn />
+      </div>
+    )
+  }
+
   return (
     <div className="app">
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/board/:id" element={<BoardPage />} />
+        <Route path="/save" element={<Save />} />
+        <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <Toast />
+      <TabBar />
     </div>
   )
 }
