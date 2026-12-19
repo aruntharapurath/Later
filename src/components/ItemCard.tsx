@@ -7,13 +7,13 @@ import { rememberOpened } from '../lib/lastOpened'
 import { shortUrl, youtubeAppUrl } from '../lib/links'
 import { SOURCE_LABEL, type Board, type Item } from '../lib/types'
 import { useLongPress } from '../lib/useLongPress'
-import { IconArrow, IconCheck, IconPin } from './Icons'
+import { IconArrow, IconCheck, IconEdit, IconPin } from './Icons'
 import ItemSheet from './ItemSheet'
 import SourceIcon from './SourceIcon'
 import TagLabels from './TagLabels'
 
 /**
- * One saved link. Long-press (or right-click) to edit, move or delete it.
+ * One saved link. Long-press (or right-click, or the pencil with a mouse) to edit, move or delete it.
  * Pass `board` where items from several boards are listed together.
  */
 export default function ItemCard({ item, board }: { item: Item; board?: Board }) {
@@ -99,6 +99,10 @@ export default function ItemCard({ item, board }: { item: Item; board?: Board })
             Edit, move or delete
           </button>
         </div>
+        {/* Shown on hover. Keyboards and screen readers use the text button above. */}
+        <button type="button" className="round-btn knob item-edit" tabIndex={-1} aria-hidden="true" title="Edit, move or delete" onClick={() => setEditing(true)}>
+          <IconEdit size={16} />
+        </button>
         <a
           className="round-btn ink"
           href={item.url}

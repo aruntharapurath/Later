@@ -115,7 +115,8 @@ Four main screens plus a small Settings screen, linked by a floating dark tab ba
 
 - Header: today’s date, large “Later” title, round Search and New board buttons.
 - “Waiting for you” card: total to-do count as a big number, “+N done this week” chip, a bar strip of links saved per day over the last 30 days (today in lime), and a “Start weekly review” button that opens Calendar.
-- Boards grid, two columns: board name, to-do count as a big number, done progress bar. Tap opens the board. Last tile is “+ New board”.
+- Groups only, one card each; a group opens its boards. Boards in no group sit behind one “Other” card at the end (`/group/other`), shown only when there are any.
+- With no groups yet, a boards grid instead: board name, to-do count as a big number, done progress bar. Last tile is “+ New board”.
 - Search filters items by title and note across all boards, client-side.
 
 **Board** (`/board/:id`)
@@ -189,14 +190,16 @@ Opening a link never marks it done. Later records that I opened it, and asks whe
 
 The same app runs in any desktop browser at `https://later-af164.web.app`, signed in with the same Google account and synced live with the phones.
 
-- **Layout (v1):** one content column centred on the page, max width 480 px, with the tab bar floating at the bottom of that column and the ground colour filling the rest. Build every screen responsive (no fixed 390 px widths) so a wider layout can be added later.
+- **Under 700 px (phones):** one column, with the floating tab bar.
+- **700 px and up (tablets):** same screens and tab bar; groups, boards and links in two or more columns; sheets open in the middle of the screen.
+- **1024 px and up (desktop, most tablets held sideways):** a side menu replaces the tab bar: Home, Calendar, Add link, Settings, then the groups with their counts (not their boards). The calendar sits beside its links. From 1240 px, “Waiting for you” sits beside the groups and Settings has two columns.
+- Save, the weekly review and sign-in stay in one narrow column. With a mouse, each link shows a pencil on hover instead of long-press.
 - **Saving:** the + tab with a paste field. Nice-to-have: pressing Ctrl/Cmd+V on Home with a link on the clipboard opens `/save` with it filled in.
 - **Opening:** links open in a new tab (`target="_blank"`, `rel="noopener"`). The done prompt uses the same `visibilitychange` logic when I return to the Later tab.
 - **Installing:** Chrome and Edge offer “Install app” from the web manifest, giving Later its own window and dock or taskbar icon.
 
 **Later (v2)**
 
-- Wide layout at 1024 px and up: boards in a left sidebar, items in a two- or three-column grid.
 - Bookmarklet: a bookmark-bar button that opens the save page for the current tab:
 
 ```js

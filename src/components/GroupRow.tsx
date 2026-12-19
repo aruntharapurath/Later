@@ -5,8 +5,8 @@ import GroupBadge from './GroupIcon'
 import { IconBack } from './Icons'
 import Track from './Track'
 
-/** One group as a full-width card on Home: icon, name, its boards, progress and to-do count. */
-export default function GroupRow({ group, stats }: { group: Group; stats: GroupStats }) {
+/** One group as a card on Home: icon, name, its boards, progress and to-do count. */
+export default function GroupRow({ group, stats }: { group: Pick<Group, 'id' | 'name' | 'icon'>; stats: GroupStats }) {
   const pct = stats.total ? (stats.done / stats.total) * 100 : 0
   const count = stats.tracksDone ? stats.todo : stats.links
   const countLabel = stats.tracksDone ? 'to do' : count === 1 ? 'link' : 'links'

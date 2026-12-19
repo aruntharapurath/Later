@@ -93,7 +93,7 @@ export default function Review() {
   const olderLeft = dataReady && scope === 'week' ? buildQueue(items, 'all').length - buildQueue(items, 'week').length : 0
 
   return (
-    <main className="screen review">
+    <main className="screen narrow review">
       <div className="topbar">
         <div>
           <p className="muted small-13">{scope === 'week' ? 'Saved in the last 7 days' : 'Everything still to do'}</p>

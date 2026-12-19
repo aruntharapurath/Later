@@ -501,6 +501,70 @@ a { color: inherit; text-decoration: none; }
 /* The "Later" title on Home is also the dark mode switch. It deliberately looks like plain text. */
 .title-toggle { font: inherit; letter-spacing: inherit; color: inherit; cursor: inherit; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 
+/* Wider screens. Below 700px nothing here applies, so phones keep the single column. */
+.cols, .col { display: contents; }
+.side-menu, .item-edit, .mouse-only { display: none; }
+
+/* With a mouse: cards lift, and links show a pencil because long-pressing is awkward. */
+@media (hover: hover) and (pointer: fine) {
+  .mouse-only { display: inline; }
+  .touch-only { display: none; }
+  .group-row, .board-tile { transition: transform 0.15s; }
+  .group-row:hover, .board-tile:hover { transform: translateY(-2px); }
+  .item { position: relative; }
+  .item-edit {
+    display: inline-flex; position: absolute; right: 64px; top: 50%; width: 36px; height: 36px; margin-top: -18px;
+    opacity: 0; pointer-events: none; transition: opacity 0.12s;
+  }
+  .item:hover .item-edit { opacity: 1; pointer-events: auto; }
+}
+
+@media (min-width: 700px) {
+  .app { max-width: 900px; }
+  .screen { padding-left: 32px; padding-right: 32px; gap: 20px; }
+  .screen.narrow { max-width: 560px; margin: 0 auto; }
+  .group-list, .item-list, .tag-section { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px; }
+  .item-list > :not(.item), .tag-section > :not(.item) { grid-column: 1 / -1; }
+  .board-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+  .segmented { width: 100%; max-width: 420px; }
+  .tag-scroll { flex-wrap: wrap; }
+  .sheet-backdrop { align-items: center; padding: 24px; }
+  .sheet { border-radius: 32px; padding-bottom: 24px; }
+}
+
+/* Desktop, and most tablets held sideways: a side menu instead of the tab bar. */
+@media (min-width: 1024px) {
+  .app-main { max-width: none; padding-left: 280px; }
+  .app-main .tabbar, .app-main .tab-fade { display: none; }
+  .app-main .screen { max-width: 1240px; margin: 0 auto; padding: 40px 40px 72px; }
+  .app-main .screen.narrow { max-width: 600px; }
+  .app-main .bottom-stack { left: calc(50% + 140px); max-width: 420px; bottom: 24px; }
+  .side-menu {
+    position: fixed; z-index: 5; left: 16px; top: 16px; bottom: 16px; width: 248px; overflow-y: auto;
+    border-radius: 28px; padding: 14px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .side-link {
+    display: flex; align-items: center; gap: 12px; flex: none; min-height: 44px; padding: 0 14px;
+    border-radius: 22px; font-size: 15px; font-weight: 500; color: var(--muted-2);
+  }
+  .side-link:hover { background: var(--line); }
+  .side-link-active, .side-link-active:hover { background: #141416; color: var(--lime); font-weight: 600; }
+  .side-group { padding-left: 10px; }
+  .side-head { margin-top: 14px; padding: 0 14px 4px; font-size: 13px; color: var(--muted); }
+  .side-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .side-count { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .side-link-active .side-count { color: inherit; }
+
+  .cols-calendar { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .cols-calendar > .col { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 24px; }
+}
+@media (min-width: 1240px) {
+  .cols-home, .cols-settings { display: grid; gap: 28px; align-items: start; }
+  .cols-home { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); }
+  .cols-home > .col, .cols-settings > .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .cols-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 /* Dark look. Black surfaces would vanish here, so main buttons and selected chips are solid neon. */
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -545,6 +609,7 @@ a { color: inherit; text-decoration: none; }
 [data-theme='dark'] .chip-suggested { background: var(--lime-soft); color: var(--lime); box-shadow: inset 0 0 0 1.5px var(--lime); }
 [data-theme='dark'] .group-badge { background: #000; }
 [data-theme='dark'] .tabbar { background: #222226; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 14px 28px -10px #000; }
+[data-theme='dark'] .side-link-active, [data-theme='dark'] .side-link-active:hover { background: #3c3c43; }
 [data-theme='dark'] .tab-active { background: #3c3c43; color: var(--lime); }
 [data-theme='dark'] .track:not(.track-empty) { background: #000; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.13); }
 [data-theme='dark'] .track-empty { box-shadow: none; }

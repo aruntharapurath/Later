@@ -75,105 +75,109 @@ export default function CalendarPage() {
         <h1 className="screen-title">Calendar</h1>
       </header>
 
-      <section className="raise card calendar" aria-label={formatMonthYear(month)}>
-        <div className="month-switch">
-          <h2 className="month-label" aria-live="polite">
-            {formatMonthYear(month)}
-          </h2>
-          <div className="month-buttons">
-            {!isThisMonth && (
-              <button type="button" className="chip chip-sm well" onClick={() => update({ m: monthKey(today), d: null })}>
-                This month
-              </button>
-            )}
-            <button type="button" className="round-btn knob small-btn" aria-label="Previous month" onClick={() => switchMonth(-1)}>
-              <IconBack size={18} />
-            </button>
-            <button type="button" className="round-btn knob small-btn" aria-label="Next month" onClick={() => switchMonth(1)}>
-              <IconForward size={18} />
-            </button>
+      <div className="cols cols-calendar">
+        <div className="col">
+          <section className="raise card calendar" aria-label={formatMonthYear(month)}>
+            <div className="month-switch">
+              <h2 className="month-label" aria-live="polite">
+                {formatMonthYear(month)}
+              </h2>
+              <div className="month-buttons">
+                {!isThisMonth && (
+                  <button type="button" className="chip chip-sm well" onClick={() => update({ m: monthKey(today), d: null })}>
+                    This month
+                  </button>
+                )}
+                <button type="button" className="round-btn knob small-btn" aria-label="Previous month" onClick={() => switchMonth(-1)}>
+                  <IconBack size={18} />
+                </button>
+                <button type="button" className="round-btn knob small-btn" aria-label="Next month" onClick={() => switchMonth(1)}>
+                  <IconForward size={18} />
+                </button>
+              </div>
+            </div>
+
+            <div className="cal-grid">
+              {WEEKDAYS.map((w, i) => (
+                <span key={i} className="cal-weekday" aria-hidden="true">
+                  {w}
+                </span>
+              ))}
+              {Array.from({ length: blanks }, (_, i) => (
+                <span key={`b${i}`} />
+              ))}
+              {Array.from({ length: dayCount }, (_, i) => {
+                const day = i + 1
+                const date = new Date(month.getFullYear(), month.getMonth(), day)
+                const dayItems = summary.byDay.get(day) ?? []
+                const isToday = date.getTime() === today.getTime()
+                const isFuture = date > today
+                const isSelected = selected === day
+                const shade = Math.min(dayItems.length, MAX_SHADE)
+                const classes = ['cal-num', isToday && 'cal-today', isFuture && 'cal-future', isSelected ? 'ink' : shade > 0 && `cal-shade-${shade}`]
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    className="cal-day"
+                    aria-pressed={isSelected}
+                    aria-label={`${formatLongDay(date)}, ${dayItems.length} saved`}
+                    onClick={() => update({ d: String(day) })}
+                  >
+                    <span className={classes.filter(Boolean).join(' ')}>{day}</span>
+                  </button>
+                )
+              })}
+            </div>
+
+            <p className="cal-key" aria-hidden="true">
+              1 link
+              <span className="cal-shade-1" />
+              <span className="cal-shade-2" />
+              <span className="cal-shade-3" />
+              {MAX_SHADE} or more
+            </p>
+          </section>
+
+          <div className="stat-grid">
+            <section className="raise card stat">
+              <p className="muted small-13">Saved in {formatShortMonth(month)}</p>
+              <p className="num stat-number">{summary.saved.length}</p>
+              <p className="muted small">
+                across {summary.boardCount} {summary.boardCount === 1 ? 'board' : 'boards'}
+              </p>
+            </section>
+            <section className="raise card stat">
+              <p className="muted small-13">Done in {formatShortMonth(month)}</p>
+              <p className="num stat-number">{summary.doneInMonth}</p>
+              <Track pct={pctDone} />
+              <p className="muted small">
+                {summary.savedAndDone} of {summary.savedTracked} to-dos done
+              </p>
+            </section>
           </div>
         </div>
 
-        <div className="cal-grid">
-          {WEEKDAYS.map((w, i) => (
-            <span key={i} className="cal-weekday" aria-hidden="true">
-              {w}
-            </span>
-          ))}
-          {Array.from({ length: blanks }, (_, i) => (
-            <span key={`b${i}`} />
-          ))}
-          {Array.from({ length: dayCount }, (_, i) => {
-            const day = i + 1
-            const date = new Date(month.getFullYear(), month.getMonth(), day)
-            const dayItems = summary.byDay.get(day) ?? []
-            const isToday = date.getTime() === today.getTime()
-            const isFuture = date > today
-            const isSelected = selected === day
-            const shade = Math.min(dayItems.length, MAX_SHADE)
-            const classes = ['cal-num', isToday && 'cal-today', isFuture && 'cal-future', isSelected ? 'ink' : shade > 0 && `cal-shade-${shade}`]
-            return (
-              <button
-                key={day}
-                type="button"
-                className="cal-day"
-                aria-pressed={isSelected}
-                aria-label={`${formatLongDay(date)}, ${dayItems.length} saved`}
-                onClick={() => update({ d: String(day) })}
-              >
-                <span className={classes.filter(Boolean).join(' ')}>{day}</span>
+        <section className="item-list" aria-label={listTitle ?? 'Saved items'}>
+          <div className="list-head">
+            {listTitle && <h2 className="list-title">{listTitle}</h2>}
+            {selected !== 'all' && summary.saved.length > 0 && (
+              <button type="button" className="chip chip-sm well" onClick={() => update({ d: 'all' })}>
+                See all {formatMonth(month)}
               </button>
-            )
-          })}
-        </div>
-
-        <p className="cal-key" aria-hidden="true">
-          1 link
-          <span className="cal-shade-1" />
-          <span className="cal-shade-2" />
-          <span className="cal-shade-3" />
-          {MAX_SHADE} or more
-        </p>
-      </section>
-
-      <div className="stat-grid">
-        <section className="raise card stat">
-          <p className="muted small-13">Saved in {formatShortMonth(month)}</p>
-          <p className="num stat-number">{summary.saved.length}</p>
-          <p className="muted small">
-            across {summary.boardCount} {summary.boardCount === 1 ? 'board' : 'boards'}
-          </p>
-        </section>
-        <section className="raise card stat">
-          <p className="muted small-13">Done in {formatShortMonth(month)}</p>
-          <p className="num stat-number">{summary.doneInMonth}</p>
-          <Track pct={pctDone} />
-          <p className="muted small">
-            {summary.savedAndDone} of {summary.savedTracked} to-dos done
-          </p>
+            )}
+          </div>
+          {listItems.map((item) => (
+            <ItemCard key={item.id} item={item} board={boardById.get(item.boardId)} />
+          ))}
+          {listTitle && listItems.length === 0 && (
+            <EmptyState title={selected === 'all' ? `Nothing saved in ${formatMonth(month)}` : 'Nothing saved this day'}>
+              {selected === 'all' ? 'Links you save show up here by day.' : 'Highlighted days have links.'}
+            </EmptyState>
+          )}
+          {!listTitle && <EmptyState title="Pick a day">Tap a day to see what you saved, or see the whole month.</EmptyState>}
         </section>
       </div>
-
-      <section className="item-list" aria-label={listTitle ?? 'Saved items'}>
-        <div className="list-head">
-          {listTitle && <h2 className="list-title">{listTitle}</h2>}
-          {selected !== 'all' && summary.saved.length > 0 && (
-            <button type="button" className="chip chip-sm well" onClick={() => update({ d: 'all' })}>
-              See all {formatMonth(month)}
-            </button>
-          )}
-        </div>
-        {listItems.map((item) => (
-          <ItemCard key={item.id} item={item} board={boardById.get(item.boardId)} />
-        ))}
-        {listTitle && listItems.length === 0 && (
-          <EmptyState title={selected === 'all' ? `Nothing saved in ${formatMonth(month)}` : 'Nothing saved this day'}>
-            {selected === 'all' ? 'Links you save show up here by day.' : 'Highlighted days have links.'}
-          </EmptyState>
-        )}
-        {!listTitle && <EmptyState title="Pick a day">Tap a day to see what you saved, or see the whole month.</EmptyState>}
-      </section>
     </main>
   )
 }

@@ -127,7 +127,7 @@ export default function Save() {
 
   if (saved) {
     return (
-      <main className="screen saved">
+      <main className="screen narrow saved">
         <div className="saved-mark ink" aria-hidden="true">
           <IconCheck size={36} />
         </div>
@@ -143,7 +143,7 @@ export default function Save() {
   }
 
   return (
-    <main className="screen">
+    <main className="screen narrow">
       <header className="screen-header save-header">
         <h1 className="screen-title">{fromShare ? 'Save to Later' : 'Add link'}</h1>
         <Link to="/" className="round-btn knob" aria-label="Cancel">

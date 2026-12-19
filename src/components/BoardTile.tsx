@@ -4,7 +4,7 @@ import type { Board, Item } from '../lib/types'
 import { IconArrow, IconPlus } from './Icons'
 import Track from './Track'
 
-/** Square board tile used on Home ("Other boards") and on group pages. */
+/** Square board tile used on group pages, and on Home until there are groups. */
 export function BoardTile({ board, items }: { board: Board; items: Item[] }) {
   const boardItems = items.filter((i) => i.boardId === board.id)
   const done = boardItems.filter((i) => i.done).length

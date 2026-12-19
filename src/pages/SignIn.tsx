@@ -22,7 +22,7 @@ export default function SignIn() {
   const message = error ?? authError
 
   return (
-    <main className="screen signin">
+    <main className="screen narrow signin">
       <div className="signin-mark ink" aria-hidden="true">
         <span />
       </div>

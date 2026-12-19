@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import DonePrompt from './components/DonePrompt'
+import SideMenu from './components/SideMenu'
 import TabBar from './components/TabBar'
 import Toast from './components/Toast'
 import { useStore } from './data/store'
@@ -32,7 +33,8 @@ export default function App() {
   }
 
   return (
-    <div className="app">
+    <div className="app app-main">
+      <SideMenu />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/group/:id" element={<GroupPage />} />

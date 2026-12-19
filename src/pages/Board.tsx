@@ -11,7 +11,7 @@ import TagsSheet from '../components/TagsSheet'
 import { useStore } from '../data/store'
 import { isCollection } from '../lib/boards'
 import { readBoardView, saveBoardView, type BoardSort, type BoardView } from '../lib/boardView'
-import { groupOf } from '../lib/groups'
+import { OTHER, groupOf } from '../lib/groups'
 import { sortByOpens, sortForBoard } from '../lib/stats'
 import { tagsByUse, tagsOf } from '../lib/tags'
 import type { Source } from '../lib/types'
@@ -105,7 +105,8 @@ export default function BoardPage() {
   const toggleSection = (sid: string) =>
     changeView({ ...view, open: openIds.includes(sid) ? openIds.filter((x) => x !== sid) : [...openIds, sid] })
 
-  const group = groupOf(board, groups)
+  // With groups in use, a board outside them is reached through "Other". Without any, straight from Home.
+  const group = groupOf(board, groups) ?? (groups.length ? OTHER : undefined)
   const backTo = group ? `/group/${group.id}` : '/'
 
   const filterLabel = filter === 'all' ? 'All sources' : FILTERS.find((f) => f.value === filter)!.label
@@ -299,7 +300,7 @@ export default function BoardPage() {
             })
           : visible.map((item) => <ItemCard key={item.id} item={item} />)}
         {visible.length === 0 && emptyState()}
-        {visible.length > 0 && <p className="muted small hint">Long-press a link to edit, move or delete it.</p>}
+        {visible.length > 0 && <p className="muted small hint"><span className="touch-only">Long-press a link to edit, move or delete it.</span><span className="mouse-only">Point at a link and use the pencil to edit, move or delete it.</span></p>}
       </section>
 
       {sheet === 'edit' && <BoardFormSheet board={board} onClose={() => setSheet(null)} />}

@@ -7,11 +7,11 @@ import GroupFormSheet, { DeleteGroupSheet } from '../components/GroupFormSheet'
 import GroupBadge from '../components/GroupIcon'
 import { IconBack, IconMore } from '../components/Icons'
 import { useStore } from '../data/store'
-import { groupStats } from '../lib/groups'
+import { OTHER, OTHER_ID, groupStats, otherBoards, statsFor } from '../lib/groups'
 
 type SheetKind = 'edit' | 'delete' | 'newBoard'
 
-/** A group's boards, two per row. */
+/** A group's boards. Also shows the boards in no group, as "Other" (/group/other). */
 export default function GroupPage() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -19,7 +19,8 @@ export default function GroupPage() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [sheet, setSheet] = useState<SheetKind | null>(null)
 
-  const group = groups.find((g) => g.id === id)
+  const saved = groups.find((g) => g.id === id)
+  const group = saved ?? (id === OTHER_ID ? OTHER : undefined)
   if (!group) {
     return (
       <main className="screen">
@@ -41,7 +42,7 @@ export default function GroupPage() {
     )
   }
 
-  const stats = groupStats(boards, items, group.id)
+  const stats = saved ? groupStats(boards, items, saved.id) : statsFor(otherBoards(boards, groups), items)
   const open = (kind: SheetKind) => {
     setMenuOpen(false)
     setSheet(kind)
@@ -53,7 +54,7 @@ export default function GroupPage() {
         <Link to="/" className="round-btn knob" aria-label="Back to Home">
           <IconBack size={20} />
         </Link>
-        <div className="menu-wrap">
+        {saved && <div className="menu-wrap">
           <button
             type="button"
             className="round-btn knob"
@@ -79,14 +80,14 @@ export default function GroupPage() {
               </div>
             </>
           )}
-        </div>
+        </div>}
       </div>
 
       <header className="board-header">
         <div className="board-header-text">
           <span className="board-kicker">
             <GroupBadge group={group} size={22} />
-            Group
+            {saved ? 'Group' : 'Not in a group'}
           </span>
           <h1 className="screen-title">{group.name}</h1>
         </div>
@@ -104,17 +105,17 @@ export default function GroupPage() {
       </section>
 
       {stats.boards.length === 0 && (
-        <EmptyState title="No boards in this group yet">
-          Create one here, or move a board in from its edit screen.
+        <EmptyState title={saved ? 'No boards in this group yet' : 'Every board is in a group'}>
+          {saved ? 'Create one here, or move a board in from its edit screen.' : 'Boards without a group show up here.'}
         </EmptyState>
       )}
 
-      {sheet === 'edit' && <GroupFormSheet group={group} onClose={() => setSheet(null)} />}
-      {sheet === 'delete' && (
-        <DeleteGroupSheet group={group} onClose={() => setSheet(null)} onDeleted={() => navigate('/', { replace: true })} />
+      {sheet === 'edit' && saved && <GroupFormSheet group={saved} onClose={() => setSheet(null)} />}
+      {sheet === 'delete' && saved && (
+        <DeleteGroupSheet group={saved} onClose={() => setSheet(null)} onDeleted={() => navigate('/', { replace: true })} />
       )}
       {sheet === 'newBoard' && (
-        <BoardFormSheet defaultGroupId={group.id} onClose={() => setSheet(null)} onCreated={(bid) => navigate(`/board/${bid}`)} />
+        <BoardFormSheet defaultGroupId={saved?.id} onClose={() => setSheet(null)} onCreated={(bid) => navigate(`/board/${bid}`)} />
       )}
     </main>
   )
