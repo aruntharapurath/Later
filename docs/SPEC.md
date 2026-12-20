@@ -140,7 +140,7 @@ Four main screens plus a small Settings screen, linked by a floating dark tab ba
 
 **Settings** (`/settings`)
 
-- Signed-in account and sign out, manage boards (reorder, edit, delete), export all data as JSON, and the YouTube “open directly” toggle (see Opening links).
+- Signed-in account and sign out, manage boards (reorder, edit, delete), a theme picker, export all data as JSON, and the YouTube “open directly” toggle (see Opening links).
 
 ## Saving links
 
@@ -320,7 +320,7 @@ Build in six small phases. Finish each one, deploy it, and check it on the real 
 6. **Polish.** Full soft-3D styling from the Visual style section, empty states, undo toast, Settings with JSON export, offline behaviour.
    - Check: screens match the mockup; the app opens and shows boards with no network; in a 1440 px desktop browser the layout stays centred and readable.
 
-Phases 1–6 are built. Added since, outside the phases: pin to top, a weekly review screen (`/review`) and board groups (`users/{uid}/groups`, with `groupId` on each board). The app uses only black, white, grey and neon: groups and boards no longer have visible colours, selected chips are black with neon text, and progress bars are neon on black. Their saved colours are kept in the data. Tapping the “Later” title on Home switches a dark look on or off, spreading from the title like a splash of water (1.5 s). It is meant to be hidden, so nothing in the app points to it; the choice is remembered on that device. Collections can be sorted by Newest (the default) or Most opened: pinned links first, then by `openCount`, latest opened and newest. The choice is remembered per board on that device.
+Phases 1–6 are built. Added since, outside the phases: pin to top, a weekly review screen (`/review`) and board groups (`users/{uid}/groups`, with `groupId` on each board). The app uses only black, white, grey and neon: groups and boards no longer have visible colours, selected chips are black with neon text, and progress bars are neon on black. Settings has two more themes. Citrus: cream and forest green, with yellow in place of neon and orange for “Waiting for you” and the calendar’s saved days. Midnight: pale lavender and near-black, with mint in place of neon and indigo where Citrus has orange. Neon is the default, and the choice is remembered on that device. The groups’ and boards’ saved colours are kept in the data. Tapping the “Later” title on Home switches a dark look on or off, spreading from the title like a splash of water (1.5 s). It is meant to be hidden, so nothing in the app points to it; the choice is remembered on that device. Collections can be sorted by Newest (the default) or Most opened: pinned links first, then by `openCount`, latest opened and newest. The choice is remembered per board on that device.
 
 7. **Board types.** (Built.) To-do list or Collection for each board, and every count that depends on it. See “Board types”.
    - Check: switch Mobility to a collection. Its checkboxes go, “Waiting for you” drops by its to-do count and the weekly review skips it. Switch it back and anything done is still done.

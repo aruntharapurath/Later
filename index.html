@@ -17,12 +17,14 @@
     <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <title>Later</title>
     <script>
-      // Dark look chosen on this device (see src/lib/theme.ts). Set before anything is drawn, so there is no light flash.
+      // Theme and dark look chosen on this device (see src/lib/theme.ts). Set before anything is drawn, so the colours never flash.
       try {
-        if (localStorage.getItem('later.theme') === 'dark') {
-          document.documentElement.dataset.theme = 'dark'
-          document.querySelector('meta[name="theme-color"]').content = '#0D0D0F'
-        }
+        const dark = localStorage.getItem('later.theme') === 'dark'
+        const palette = localStorage.getItem('later.palette')
+        const grounds = { citrus: ['#F3E9D3', '#04211A'], midnight: ['#EAE8F7', '#01010D'] }
+        if (dark) document.documentElement.dataset.theme = 'dark'
+        if (Object.hasOwn(grounds, palette)) document.documentElement.dataset.palette = palette
+        document.querySelector('meta[name="theme-color"]').content = (document.documentElement.dataset.palette ? grounds[palette] : ['#E9E9E6', '#0D0D0F'])[dark ? 1 : 0]
       } catch {}
     </script>
   </head>

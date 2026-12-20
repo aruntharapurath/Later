@@ -5,6 +5,7 @@ import EmptyState from '../components/EmptyState'
 import GroupFormSheet, { DeleteGroupSheet } from '../components/GroupFormSheet'
 import GroupBadge from '../components/GroupIcon'
 import { IconDown, IconEdit, IconPlus, IconTrash, IconUp } from '../components/Icons'
+import ThemePicker from '../components/ThemePicker'
 import { useStore } from '../data/store'
 import { isCollection, linkCount } from '../lib/boards'
 import { getOpenYouTubeApp, setOpenYouTubeApp } from '../lib/device'
@@ -82,6 +83,8 @@ export default function Settings() {
               </button>
             </div>
           </section>
+
+          <ThemePicker />
 
           <section className="raise card">
             <div className="card-head">
