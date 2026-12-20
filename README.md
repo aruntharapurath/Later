@@ -43,8 +43,8 @@ It installs to the home screen on iPhone, Android and desktop, syncs between dev
 
 | Calendar | Settings | Sign in |
 | :---: | :---: | :---: |
-| <img src="docs/media/calendar.png" width="240" alt="Month calendar with days shaded neon by how many links were saved"> | <img src="docs/media/settings.png" width="240" alt="Settings with the account, groups and boards"> | <img src="docs/media/sign-in.png" width="240" alt="Sign-in screen with a Google button"> |
-| What you saved, day by day | Organise boards, export data | Google sign-in |
+| <img src="docs/media/calendar.png" width="240" alt="Month calendar with days shaded neon by how many links were saved"> | <img src="docs/media/settings.png" width="240" alt="Settings with the account, a theme picker, groups and boards"> | <img src="docs/media/sign-in.png" width="240" alt="Sign-in screen with a Google button"> |
+| What you saved, day by day | Themes, boards, export data | Google sign-in |
 
 ### On bigger screens
 
@@ -52,6 +52,13 @@ It installs to the home screen on iPhone, Android and desktop, syncs between dev
 | :---: | :---: |
 | <img src="docs/media/desktop.png" width="560" alt="Home on a desktop: a side menu with the groups, links waiting, and the groups in two columns"> | <img src="docs/media/tablet.png" width="250" alt="Home on a tablet: links waiting, with the groups in two columns below"> |
 | A side menu with your groups | Two columns, with the same menu as on a phone |
+
+### Themes
+
+| Neon | Citrus | Midnight |
+| :---: | :---: | :---: |
+| <img src="docs/media/home.png" width="240" alt="Home in Neon: light grey and black with bright lime"> | <img src="docs/media/theme-citrus.png" width="240" alt="Home in Citrus: cream and forest green, with an orange card and yellow details"> | <img src="docs/media/theme-midnight.png" width="240" alt="Home in Midnight: pale lavender and near-black, with an indigo card and mint details"> |
+| The default | Cream, green and orange | Lavender, indigo and mint |
 
 The screenshots and recording use sample data.
 
@@ -67,6 +74,7 @@ The screenshots and recording use sample data.
 - **"Done with this?" prompt.** Opening a link never marks it done. On a to-do list, Later asks when you come back.
 - **Weekly review.** Go through the past week's to-do links one by one: done, keep or delete.
 - **Calendar and search.** Find links by the day you saved them, or by title, note and tag.
+- **Three themes.** Pick Neon, Citrus or Midnight in Settings. Each device remembers its own.
 - **Phone, tablet and desktop.** The layout adapts to the screen, from one column on a phone to a side menu on a desktop.
 - **Works offline.** Changes sync when you're back online.
 - **Your data stays yours.** Export everything as JSON at any time.
