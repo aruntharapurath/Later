@@ -6,8 +6,10 @@ import EmptyState from '../components/EmptyState'
 import GroupFormSheet, { DeleteGroupSheet } from '../components/GroupFormSheet'
 import GroupBadge from '../components/GroupIcon'
 import { IconBack, IconMore } from '../components/Icons'
+import PageLink from '../components/PageLink'
 import { useStore } from '../data/store'
 import { OTHER, OTHER_ID, groupStats, otherBoards, statsFor } from '../lib/groups'
+import { useArrive } from '../lib/motion'
 
 type SheetKind = 'edit' | 'delete' | 'newBoard'
 
@@ -21,6 +23,7 @@ export default function GroupPage() {
 
   const saved = groups.find((g) => g.id === id)
   const group = saved ?? (id === OTHER_ID ? OTHER : undefined)
+  const grid = useArrive<HTMLElement>(`group/${id}`, dataReady && !!group)
   if (!group) {
     return (
       <main className="screen">
@@ -51,9 +54,9 @@ export default function GroupPage() {
   return (
     <main className="screen">
       <div className="topbar">
-        <Link to="/" className="round-btn knob" aria-label="Back to Home">
+        <PageLink kind="close" to="/" className="round-btn knob" aria-label="Back to Home">
           <IconBack size={20} />
-        </Link>
+        </PageLink>
         {saved && <div className="menu-wrap">
           <button
             type="button"
@@ -97,7 +100,7 @@ export default function GroupPage() {
         </p>
       </header>
 
-      <section aria-label={`Boards in ${group.name}`} className="board-grid">
+      <section ref={grid} aria-label={`Boards in ${group.name}`} className="board-grid">
         {stats.boards.map((b) => (
           <BoardTile key={b.id} board={b} items={items} />
         ))}

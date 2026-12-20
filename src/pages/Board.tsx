@@ -7,11 +7,13 @@ import { IconBack, IconCheck, IconDown, IconMore, IconPlus, IconSort } from '../
 import ChipMenu from '../components/ChipMenu'
 import GroupBadge from '../components/GroupIcon'
 import ItemCard from '../components/ItemCard'
+import PageLink from '../components/PageLink'
 import TagsSheet from '../components/TagsSheet'
 import { useStore } from '../data/store'
 import { isCollection } from '../lib/boards'
 import { readBoardView, saveBoardView, type BoardSort, type BoardView } from '../lib/boardView'
 import { OTHER, groupOf } from '../lib/groups'
+import { useArrive } from '../lib/motion'
 import { sortByOpens, sortForBoard } from '../lib/stats'
 import { tagsByUse, tagsOf } from '../lib/tags'
 import type { Source } from '../lib/types'
@@ -48,6 +50,7 @@ export default function BoardPage() {
   const [sheet, setSheet] = useState<SheetKind | null>(null)
 
   const board = boards.find((b) => b.id === id)
+  const list = useArrive<HTMLElement>(`board/${id}`, dataReady && !!board)
   if (!board) {
     return (
       <main className="screen">
@@ -145,9 +148,9 @@ export default function BoardPage() {
   return (
     <main className="screen">
       <div className="topbar">
-        <Link to={backTo} className="round-btn knob" aria-label={group ? `Back to ${group.name}` : 'Back to Home'}>
+        <PageLink kind="close" to={backTo} className="round-btn knob" aria-label={group ? `Back to ${group.name}` : 'Back to Home'}>
           <IconBack size={20} />
-        </Link>
+        </PageLink>
         <div className="menu-wrap">
           <button
             type="button"
@@ -183,9 +186,9 @@ export default function BoardPage() {
             {group && <GroupBadge group={group} size={22} />}
             {group ? (
               <>
-                <Link to={backTo} className="kicker-link">
+                <PageLink kind="close" to={backTo} className="kicker-link">
                   {group.name}
-                </Link>
+                </PageLink>
                 <span aria-hidden="true">›</span> Board
               </>
             ) : (
@@ -283,7 +286,7 @@ export default function BoardPage() {
       )}
       {!hasTags && canSort && <div className="view-row">{sortMenu(false)}</div>}
 
-      <section className="item-list" aria-label={collection ? 'Links' : showDone ? 'Done' : 'To do'}>
+      <section ref={list} className="item-list" aria-label={collection ? 'Links' : showDone ? 'Done' : 'To do'}>
         {grouped
           ? sections.map((s) => {
               const open = openIds.includes(s.id)
@@ -294,11 +297,11 @@ export default function BoardPage() {
                     <span className="tag-section-name">{s.name}</span>
                     <span className="well tag-section-count">{s.items.length}</span>
                   </button>
-                  {open && s.items.map((item) => <ItemCard key={item.id} item={item} />)}
+                  {open && s.items.map((item) => <ItemCard key={item.id} item={item} leaves />)}
                 </div>
               )
             })
-          : visible.map((item) => <ItemCard key={item.id} item={item} />)}
+          : visible.map((item) => <ItemCard key={item.id} item={item} leaves />)}
         {visible.length === 0 && emptyState()}
         {visible.length > 0 && <p className="muted small hint"><span className="touch-only">Long-press a link to edit, move or delete it.</span><span className="mouse-only">Point at a link and use the pencil to edit, move or delete it.</span></p>}
       </section>

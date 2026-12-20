@@ -1,10 +1,11 @@
-import { useState, type MouseEvent } from 'react'
+import { useRef, useState, type MouseEvent } from 'react'
 import { useStore } from '../data/store'
 import { isCollection } from '../lib/boards'
 import { formatDayMonth } from '../lib/dates'
 import { getOpenYouTubeApp, isIOS } from '../lib/device'
 import { rememberOpened } from '../lib/lastOpened'
 import { shortUrl, youtubeAppUrl } from '../lib/links'
+import { EASE, still } from '../lib/motion'
 import { SOURCE_LABEL, type Board, type Item } from '../lib/types'
 import { useLongPress } from '../lib/useLongPress'
 import { IconArrow, IconCheck, IconEdit, IconPin } from './Icons'
@@ -12,13 +13,30 @@ import ItemSheet from './ItemSheet'
 import SourceIcon from './SourceIcon'
 import TagLabels from './TagLabels'
 
+/** Closes the gap a finished link leaves in a single column. In a grid of cards it only fades. */
+function foldAway(el: HTMLElement) {
+  const column = getComputedStyle(el.parentElement!).display === 'flex'
+  const height = el.offsetHeight
+  if (column) el.style.overflow = 'hidden'
+  el.animate(
+    {
+      opacity: [1, 0],
+      ...(column && { height: [`${height}px`, '0px'], paddingBlock: ['14px', '0px'], marginBottom: ['0px', '-12px'] }),
+    },
+    { duration: 210, easing: EASE, fill: 'forwards' },
+  )
+}
+
 /**
  * One saved link. Long-press (or right-click, or the pencil with a mouse) to edit, move or delete it.
- * Pass `board` where items from several boards are listed together.
+ * Pass `board` where items from several boards are listed together, and `leaves` where a link
+ * drops out of the list once it is done.
  */
-export default function ItemCard({ item, board }: { item: Item; board?: Board }) {
+export default function ItemCard({ item, board, leaves = false }: { item: Item; board?: Board; leaves?: boolean }) {
   const { boards, setDone, markOpened, showToast } = useStore()
   const [editing, setEditing] = useState(false)
+  const [finishing, setFinishing] = useState(false)
+  const card = useRef<HTMLElement>(null)
   const press = useLongPress(() => setEditing(true))
   // Links in a collection are never ticked off, so they have no checkbox and never look done.
   const ownBoard = boards.find((b) => b.id === item.boardId)
@@ -27,6 +45,25 @@ export default function ItemCard({ item, board }: { item: Item; board?: Board })
   const title = item.title || shortUrl(item.url)
 
   const toggle = () => {
+    if (finishing) return
+    if (item.done || still()) return change()
+    // Neon sweeps across first, then the link is marked done. Leaving the app meanwhile marks it at once.
+    setFinishing(true)
+    const finish = () => {
+      window.clearTimeout(timer)
+      window.clearTimeout(fold)
+      window.removeEventListener('pagehide', finish)
+      document.removeEventListener('visibilitychange', finish)
+      change()
+      setFinishing(false)
+    }
+    const timer = window.setTimeout(finish, leaves ? 620 : 460)
+    const fold = window.setTimeout(() => leaves && card.current && foldAway(card.current), 420)
+    window.addEventListener('pagehide', finish)
+    document.addEventListener('visibilitychange', finish)
+  }
+
+  const change = () => {
     const before = { done: item.done, doneAt: item.doneAt }
     setDone(item.id, !item.done)
     showToast(item.done ? 'Moved back to To do' : 'Marked done', {
@@ -54,17 +91,18 @@ export default function ItemCard({ item, board }: { item: Item; board?: Board })
 
   return (
     <>
-      <article className={['item raise', done && 'item-done', collection && 'item-plain'].filter(Boolean).join(' ')} {...press}>
+      <article ref={card} className={['item raise', done && 'item-done', collection && 'item-plain', finishing && 'item-finishing'].filter(Boolean).join(' ')} {...press}>
+        {finishing && <span className="item-sweep" aria-hidden="true" />}
         {!collection && (
           <button
             type="button"
             role="checkbox"
-            aria-checked={item.done}
+            aria-checked={item.done || finishing}
             aria-label={item.done ? `Mark “${title}” as to do` : `Mark “${title}” as done`}
             className="check"
             onClick={toggle}
           >
-            {item.done ? (
+            {item.done || finishing ? (
               <span className="check-on ink">
                 <IconCheck size={16} />
               </span>

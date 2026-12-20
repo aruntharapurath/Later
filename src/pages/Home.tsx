@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import BoardFormSheet from '../components/BoardFormSheet'
 import { BoardTile, NewBoardTile } from '../components/BoardTile'
@@ -13,6 +13,7 @@ import { formatDayMonth, startOfWeek } from '../lib/dates'
 import { useOnline } from '../lib/device'
 import { extractUrl, normalizeUrl, shortUrl } from '../lib/links'
 import { groupRows } from '../lib/groups'
+import { clearDrop, peekDrop, playDrop, useArrive } from '../lib/motion'
 import { savedPerDay, searchItems } from '../lib/stats'
 import { tagsOf } from '../lib/tags'
 import { toggleTheme } from '../lib/theme'
@@ -84,6 +85,16 @@ export default function Home() {
     return () => document.removeEventListener('paste', onPaste)
   }, [navigate])
 
+  // Coming from the Save page: the new link drops into its group.
+  const [drop, setDrop] = useState(peekDrop)
+  useLayoutEffect(() => {
+    if (!drop) return
+    clearDrop()
+    return playDrop(drop, () => setDrop(null))
+  }, [drop])
+
+  const list = useArrive<HTMLElement>('home', dataReady && boards.length > 0 && !drop)
+
   const closeSearch = () => {
     setSearchOpen(false)
     setQuery('')
@@ -95,7 +106,7 @@ export default function Home() {
         <div className="header-text">
           <p className="muted small-13">{dateLabel()}</p>
           <h1 className="screen-title">
-            <button type="button" className="title-toggle" onClick={toggleTheme}>
+            <button type="button" className="title-toggle" onClick={(e) => toggleTheme(e.currentTarget)}>
               Later
             </button>
           </h1>
@@ -179,9 +190,9 @@ export default function Home() {
                     {groups.length} {groups.length === 1 ? 'group' : 'groups'}
                   </span>
                 </div>
-                <section aria-label="Groups" className="group-list">
+                <section ref={list} aria-label="Groups" className="group-list">
                   {groupRows(boards, groups, items).map((row) => (
-                    <GroupRow key={row.group.id} {...row} />
+                    <GroupRow key={row.group.id} {...row} landing={drop?.to === `/group/${row.group.id}`} />
                   ))}
                   <button type="button" className="group-row-new" onClick={() => setCreatingGroup(true)}>
                     <IconPlus size={18} /> New group
@@ -200,7 +211,7 @@ export default function Home() {
                     </span>
                   )}
                 </div>
-                <section aria-label="Boards" className="board-grid">
+                <section ref={list} aria-label="Boards" className="board-grid">
                   {boards.map((board) => (
                     <BoardTile key={board.id} board={board} items={items} />
                   ))}

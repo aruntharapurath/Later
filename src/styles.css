@@ -405,7 +405,10 @@ a { color: inherit; text-decoration: none; }
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   color: #d8d8dc;
 }
-.tab-active { width: auto; white-space: nowrap; padding: 0 18px 0 14px; background: var(--card); color: var(--ink); font-size: 14px; font-weight: 600; }
+.tab { position: relative; flex: none; }
+.tab-active { width: auto; white-space: nowrap; padding: 0 18px 0 14px; color: var(--ink); font-size: 14px; font-weight: 600; }
+/* Its own element, so it can glide between tabs. Behind every icon, in front of the bar. */
+.tab-pill { position: absolute; z-index: -1; top: 0; bottom: 0; left: 0; width: 100%; border-radius: 26px; background: var(--card); }
 
 /* Toast and done prompt float together above the tab bar. */
 .bottom-stack {
@@ -500,6 +503,35 @@ a { color: inherit; text-decoration: none; }
 
 /* The "Later" title on Home is also the dark mode switch. It deliberately looks like plain text. */
 .title-toggle { font: inherit; letter-spacing: inherit; color: inherit; cursor: inherit; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+
+/* Motion. Timings and shapes are in lib/motion.ts, lib/splash.ts and PageLink. */
+/* The old and new page are animated from there, so the browser's own cross-fade is off. */
+:root[data-motion]::view-transition { background: var(--ground); }
+:root[data-motion]::view-transition-group(root) { animation: none; }
+:root[data-motion]::view-transition-old(root), :root[data-motion]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+:root[data-motion='close']::view-transition-old(root) { z-index: 1; }
+/* The menus stay put while pages change; the dark mode splash washes over them. */
+:root[data-motion='open'] .tabbar, :root[data-motion='close'] .tabbar { view-transition-name: tabbar; }
+:root[data-motion='open'] .side-menu, :root[data-motion='close'] .side-menu { view-transition-name: side-menu; }
+
+/* Marking done: neon sweeps across behind the text while the tick draws itself. */
+.item-finishing { position: relative; isolation: isolate; --ink: #141416; --on-ink: #fff; --muted: #2c3306; }
+.item-finishing, .item-finishing .item-title { color: #141416; }
+.item-finishing .label-lime { background: #141416; color: var(--lime); }
+.item-sweep { position: absolute; inset: 0; z-index: -1; border-radius: 23px; background: var(--lime); animation: sweep 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes sweep { from { clip-path: inset(0 100% 0 0 round 23px); } to { clip-path: inset(0 0 0 0 round 23px); } }
+.item-finishing .check-on path, .saved-mark path { stroke-dasharray: 24; animation: draw 0.28s 0.08s ease-out both; }
+@keyframes draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+.saved-mark { animation: pop 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+.saved-mark path { animation-delay: 0.2s; }
+@keyframes pop { from { opacity: 0; transform: scale(0.5); } to { opacity: 1; transform: none; } }
+
+/* A saved link on its way into its group on Home. */
+.drop-chip {
+  position: fixed; z-index: 45; left: 0; top: 0; pointer-events: none; max-width: min(280px, 76vw); padding: 12px 18px;
+  border-radius: 18px; background: var(--lime); color: var(--on-lime); font-size: 14px; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 14px 26px -14px rgba(0, 0, 0, 0.6);
+}
 
 /* Wider screens. Below 700px nothing here applies, so phones keep the single column. */
 .cols, .col { display: contents; }
@@ -610,7 +642,8 @@ a { color: inherit; text-decoration: none; }
 [data-theme='dark'] .group-badge { background: #000; }
 [data-theme='dark'] .tabbar { background: #222226; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 14px 28px -10px #000; }
 [data-theme='dark'] .side-link-active, [data-theme='dark'] .side-link-active:hover { background: #3c3c43; }
-[data-theme='dark'] .tab-active { background: #3c3c43; color: var(--lime); }
+[data-theme='dark'] .tab-active { color: var(--lime); }
+[data-theme='dark'] .tab-pill { background: #3c3c43; }
 [data-theme='dark'] .track:not(.track-empty) { background: #000; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.13); }
 [data-theme='dark'] .track-empty { box-shadow: none; }
 [data-theme='dark'] .bar-today { background: var(--lime); }

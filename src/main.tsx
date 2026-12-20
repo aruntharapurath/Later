@@ -7,7 +7,8 @@ import './styles.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
+    {/* Page changes apply at once, so PageLink can animate from the old page to the new one. */}
+    <BrowserRouter useTransitions={false}>
       <StoreProvider>
         <App />
       </StoreProvider>

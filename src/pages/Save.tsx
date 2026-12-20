@@ -8,8 +8,9 @@ import TagPicker from '../components/TagPicker'
 import { isCollection } from '../lib/boards'
 import { getLastBoardId, setLastBoardId, useStore } from '../data/store'
 import { formatDayMonth } from '../lib/dates'
-import { groupOf } from '../lib/groups'
+import { OTHER_ID, groupOf } from '../lib/groups'
 import { cleanSharedTitle, detectSource, extractUrl, linkKey, normalizeUrl, shortUrl } from '../lib/links'
+import { leaveDrop } from '../lib/motion'
 import { suggestTags, tagKey } from '../lib/tags'
 import { isStandalone } from '../lib/standalone'
 import { SOURCE_LABEL, type Board, type BoardKind } from '../lib/types'
@@ -122,6 +123,10 @@ export default function Save() {
       return
     }
     showToast(`Saved to ${destination}`)
+    leaveDrop({
+      title: title.trim() || shortUrl(normalized),
+      to: groups.length ? `/group/${group?.id ?? OTHER_ID}` : `/board/${board.id}`,
+    })
     navigate('/', { replace: true })
   }
 
