@@ -24,7 +24,11 @@ export default function SignIn() {
   return (
     <main className="screen narrow signin">
       <div className="signin-mark ink" aria-hidden="true">
-        <span />
+        {/* Same shape as public/favicon.svg. */}
+        <svg viewBox="0 0 100 100">
+          <path d="M33 27V73H55" />
+          <circle cx="64" cy="39" r="10" />
+        </svg>
       </div>
       <h1 className="screen-title">Later</h1>
       <p className="muted signin-lead">Save links now, work through them later.</p>

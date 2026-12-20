@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/logo.svg" width="88" alt="Later logo">
+  <img src="public/favicon.svg" width="88" alt="Later logo">
 </p>
 
 <h1 align="center">Later</h1>

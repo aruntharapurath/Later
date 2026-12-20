@@ -366,7 +366,8 @@ a { color: inherit; text-decoration: none; }
 /* Sign-in */
 .signin { align-items: center; text-align: center; padding-top: calc(env(safe-area-inset-top) + 22dvh); }
 .signin-mark { width: 64px; height: 64px; border-radius: 18px; display: flex; align-items: center; justify-content: center; }
-.signin-mark span { width: 24px; height: 24px; border-radius: 50%; background: var(--lime); }
+.signin-mark path { fill: none; stroke: #f8f8f6; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; }
+.signin-mark circle { fill: var(--lime); }
 .signin-lead { margin-bottom: 16px; }
 
 /* Sheet */
