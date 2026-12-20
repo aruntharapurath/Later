@@ -126,6 +126,7 @@ export default function Save() {
     leaveDrop({
       title: title.trim() || shortUrl(normalized),
       to: groups.length ? `/group/${group?.id ?? OTHER_ID}` : `/board/${board.id}`,
+      todo: !isCollection(board),
     })
     navigate('/', { replace: true })
   }

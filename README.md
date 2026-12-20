@@ -17,11 +17,11 @@ Later is a personal "watch later" web app. Share a reel, a video or any other li
 It installs to the home screen on iPhone, Android and desktop, syncs between devices, and runs entirely on Firebase's free plan.
 
 <p align="center">
-  <img src="docs/media/walkthrough.gif" width="300" alt="Walkthrough: saving a shared reel with a suggested tag, browsing a collection by tag, marking a link done, then the calendar and weekly review">
+  <img src="docs/media/walkthrough.gif" width="300" alt="Walkthrough: saving a shared reel with a suggested tag and watching it drop into its group, browsing a collection by tag, marking a link done, then the calendar and weekly review">
 </p>
 
 <p align="center">
-  <a href="docs/media/walkthrough.mp4">Watch the walkthrough in higher quality (MP4, 28 seconds)</a>
+  <a href="docs/media/walkthrough.mp4">Watch the walkthrough in higher quality (MP4, 30 seconds)</a>
 </p>
 
 ## Screens

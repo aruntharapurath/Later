@@ -51,6 +51,10 @@ let current: ViewTransition | undefined
 /* Lists: cards arrive one after another, the first time you open each page. */
 
 const arrived = new Set<string>()
+/** The page is already on show, so its cards shouldn't arrive later on. */
+export const markArrived = (key: string): void => {
+  arrived.add(key)
+}
 
 export function useArrive<T extends HTMLElement>(key: string, ready: boolean) {
   const ref = useRef<T>(null)
@@ -76,6 +80,8 @@ export interface Drop {
   title: string
   /** Where the link went, as a path on Home: its group, or its board while there are no groups. */
   to: string
+  /** It went to a to-do list, so it adds to a group's "to do" count. Links in collections don't. */
+  todo: boolean
 }
 let drop: Drop | null = null
 export const leaveDrop = (d: Drop): void => {
@@ -87,7 +93,7 @@ export const clearDrop = (): void => {
 }
 
 /** Flies a small card with the link's title into its row, then nudges the row. */
-export function playDrop({ title, to }: Drop, onLand: () => void): () => void {
+export function playDrop({ title, to }: Pick<Drop, 'title' | 'to'>, onLand: () => void): () => void {
   const row = document.querySelector<HTMLElement>(`main a[href="${CSS.escape(to)}"]`)
   if (!row) {
     onLand()

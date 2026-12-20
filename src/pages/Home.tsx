@@ -13,7 +13,7 @@ import { formatDayMonth, startOfWeek } from '../lib/dates'
 import { useOnline } from '../lib/device'
 import { extractUrl, normalizeUrl, shortUrl } from '../lib/links'
 import { groupRows } from '../lib/groups'
-import { clearDrop, peekDrop, playDrop, useArrive } from '../lib/motion'
+import { clearDrop, markArrived, peekDrop, playDrop, useArrive } from '../lib/motion'
 import { savedPerDay, searchItems } from '../lib/stats'
 import { tagsOf } from '../lib/tags'
 import { toggleTheme } from '../lib/theme'
@@ -90,6 +90,7 @@ export default function Home() {
   useLayoutEffect(() => {
     if (!drop) return
     clearDrop()
+    markArrived('home')
     return playDrop(drop, () => setDrop(null))
   }, [drop])
 
@@ -192,7 +193,11 @@ export default function Home() {
                 </div>
                 <section ref={list} aria-label="Groups" className="group-list">
                   {groupRows(boards, groups, items).map((row) => (
-                    <GroupRow key={row.group.id} {...row} landing={drop?.to === `/group/${row.group.id}`} />
+                    <GroupRow
+                      key={row.group.id}
+                      {...row}
+                      landing={drop?.to === `/group/${row.group.id}` && (drop.todo || !row.stats.tracksDone)}
+                    />
                   ))}
                   <button type="button" className="group-row-new" onClick={() => setCreatingGroup(true)}>
                     <IconPlus size={18} /> New group
