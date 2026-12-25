@@ -370,7 +370,7 @@ a { color: inherit; text-decoration: none; }
 .copy-value { flex: 1; min-width: 0; border-radius: 12px; padding: 10px 12px; font-size: 13px; overflow-wrap: anywhere; user-select: all; }
 .card > .btn { align-self: flex-start; }
 
-.theme-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.theme-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .theme-choice { border-radius: 20px; padding: 10px; display: flex; flex-direction: column; gap: 10px; text-align: left; font-size: 14px; font-weight: 600; }
 .theme-choice[aria-checked='true'] { outline: 2px solid var(--ink); outline-offset: 2px; }
 .theme-colors { display: flex; height: 52px; border-radius: 12px; overflow: hidden; }
@@ -839,3 +839,189 @@ a { color: inherit; text-decoration: none; }
 [data-palette='midnight'] .waiting .pill-label { box-shadow: none; }
 [data-palette='midnight'] .waiting .btn.ink { background: #01010d; color: #fff; }
 [data-palette='midnight'] .waiting .btn.ink .lime-circle { background: var(--lime); color: var(--on-lime); }
+
+/* Christmas, chosen in Settings: berry red, snow, pine and gold. The only theme with artwork
+   (components/Christmas.tsx), a string of lights for progress and baubles for ticks. */
+:root[data-palette='christmas'] {
+  --berry: #b01e2b;
+  --pine: #1f6b45;
+  --bulb-off: #fff;
+  --bulb-line: #a9807e;
+  --ground: #fbf4f1;
+  --card: #fff;
+  --well: #f3e4e0;
+  --ink: #3a1014;
+  --muted: #76484a;
+  --muted-2: #5a2c30;
+  --lime: #f4c142;
+  --lime-soft: #fdebc0;
+  --on-lime: #3a1014;
+  --on-lime-soft: #5a3a00;
+  --danger: #a31621;
+  --faint: #7d5254;
+  --fainter: #ab8886;
+  --placeholder: #85605f;
+  --dash: #d3b3ae;
+  --check: #a9807e;
+  --line: rgba(58, 16, 20, 0.08);
+  --sheet: #fbf4f1;
+  --bar-empty: #e6cfca;
+  --track-empty: #ecd9d4;
+  --count: #f6dcd6;
+  --today: var(--lime);
+  --day-1: #cfe8d9;
+  --day-2: #5fae86;
+  --day-3: #1f6b45;
+  --on-day-1: #0e3522;
+  --on-day-2: #0e2519;
+  --on-day-3: #fff;
+}
+:root[data-palette='christmas'][data-theme='dark'] {
+  --berry: #8f1622;
+  --pine: #4aa577;
+  --bulb-off: #2b1217;
+  --bulb-line: #a07578;
+  --ground: #16090c;
+  --card: #29131a;
+  --knob: #462530;
+  --well: #1d0d12;
+  --ink: #fff3ee;
+  --muted: #cda9a8;
+  --muted-2: #ecd3cf;
+  --lime-soft: #4a3410;
+  --on-lime-soft: #ffdc85;
+  --on-ink: #16090c;
+  --danger: #ff9a9a;
+  --faint: #b99594;
+  --fainter: #8a6568;
+  --placeholder: #ad8887;
+  --dash: #6d4249;
+  --check: #a07578;
+  --line: rgba(255, 255, 255, 0.08);
+  --sheet: #200e13;
+  --bar-empty: #4d2a33;
+  --track-empty: #43242c;
+  --count: #57303a;
+  --day-1: #17402b;
+  --day-2: #2f8159;
+  --day-3: #8fe0b4;
+  --on-day-1: #cfe8d9;
+  --on-day-2: #fff;
+  --on-day-3: #0e2519;
+  --deep: #0a0305;
+  --bar: #3a1820;
+  --bar-on: #64303b;
+}
+/* The app is its own layer, so Home's red can sit behind the header and still be in front of the page. */
+[data-palette='christmas'] .app { isolation: isolate; }
+
+[data-palette='christmas']:not([data-theme='dark']) .ink { background: var(--berry); }
+[data-palette='christmas'] .chip.ink, [data-palette='christmas'] .icon-choice.ink { color: #fff; }
+[data-palette='christmas'][data-theme='dark'] .chip.ink, [data-palette='christmas'][data-theme='dark'] .icon-choice.ink { color: var(--on-lime); }
+[data-palette='christmas']:not([data-theme='dark']) .tabbar { background: #7d111c; }
+[data-palette='christmas'] .item-finishing { --muted: #5a3a00; }
+
+/* Red is the main button here, so the ones that delete are white with an outline and a bin. */
+[data-palette='christmas'] .btn.danger { background: #fff; color: #3a1014; box-shadow: inset 0 0 0 2px #3a1014; }
+[data-palette='christmas'][data-theme='dark'] .btn.danger { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+[data-palette='christmas'] .btn.danger::before {
+  content: ''; width: 18px; height: 18px; flex: none; background: currentColor;
+  --bin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5'/%3E%3C/svg%3E");
+  -webkit-mask: var(--bin) center / contain no-repeat; mask: var(--bin) center / contain no-repeat;
+}
+
+/* Two layers of falling flakes, each sliding down by exactly one tile. */
+.snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.snow::before, .snow::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; opacity: 0.9; will-change: transform; }
+.snow::before { top: -240px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='240' fill='%23fff'%3E%3Ccircle cx='6' cy='96' r='2.2'/%3E%3Ccircle cx='157' cy='198' r='2.2'/%3E%3Ccircle cx='181' cy='196' r='2.1'/%3E%3Ccircle cx='67' cy='171' r='1.6'/%3E%3Ccircle cx='19' cy='101' r='1.5'/%3E%3Ccircle cx='141' cy='124' r='1.6'/%3E%3Ccircle cx='141' cy='175' r='1.4'/%3E%3C/svg%3E"); animation: snow-near 14s linear infinite; }
+.snow::after { top: -320px; opacity: 0.6; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='320' fill='%23fff'%3E%3Ccircle cx='6' cy='240' r='1.0'/%3E%3Ccircle cx='98' cy='215' r='0.9'/%3E%3Ccircle cx='112' cy='268' r='1.3'/%3E%3Ccircle cx='131' cy='68' r='1.0'/%3E%3Ccircle cx='119' cy='115' r='0.9'/%3E%3Ccircle cx='78' cy='37' r='1.2'/%3E%3Ccircle cx='42' cy='155' r='1.1'/%3E%3Ccircle cx='122' cy='46' r='1.0'/%3E%3C/svg%3E"); animation: snow-far 26s linear infinite; }
+@keyframes snow-near { to { transform: translateY(240px); } }
+@keyframes snow-far { to { transform: translateY(320px); } }
+
+/* Home: on phones the red runs from the top of the screen and curves into the snow. */
+[data-palette='christmas'] .waiting {
+  --ink: #fff; --muted: #ffe3e0; --muted-2: #fff; --bar-empty: #d56a72;
+  position: relative; color: #fff; background: var(--berry); border-color: transparent; box-shadow: none;
+}
+[data-palette='christmas'] .waiting .pill-label { display: none; }
+[data-palette='christmas'] .waiting-row { flex-direction: column; align-items: flex-start; gap: 14px; }
+[data-palette='christmas'] .waiting .btn.ink { background: #fff; color: #8f1622; box-shadow: 0 10px 20px -14px #3a1014; }
+[data-palette='christmas'] .waiting .btn.ink .lime-circle { background: #b01e2b; color: #fff; }
+.xmas-tree { position: absolute; right: 18px; top: 14px; height: 168px; width: auto; }
+.xmas-twinkle circle { animation: twinkle 2.4s ease-in-out infinite; }
+.xmas-twinkle circle:nth-child(2) { animation-delay: -0.8s; }
+.xmas-twinkle circle:nth-child(3) { animation-delay: -1.6s; }
+@keyframes twinkle { 50% { opacity: 0.72; } }
+.xmas-sky { position: absolute; inset: 0; z-index: -1; border-radius: inherit; overflow: hidden; pointer-events: none; }
+@media (max-width: 699px) {
+  [data-palette='christmas'] .waiting { background: none; border: 0; border-radius: 0; padding: 4px 4px 0; margin-bottom: 40px; }
+  [data-palette='christmas'] .xmas-tree { right: 0; top: -6px; }
+  [data-palette='christmas'] .xmas-sky { inset: -340px -20px -24px; border-radius: 0 0 44px 0; background: var(--berry); overflow: visible; }
+  .xmas-sky .snow { border-radius: inherit; }
+  .xmas-sky::after {
+    content: ''; position: absolute; left: 0; top: 100%; width: 44px; height: 44px; margin-top: -0.5px;
+    background: radial-gradient(circle at 100% 100%, transparent 43.5px, var(--berry) 44px);
+  }
+  [data-palette='christmas'] .home-top .screen-header { color: #fff; }
+  [data-palette='christmas'] .home-top .screen-header .muted { color: #ffe3e0; }
+  [data-palette='christmas'] .home-top .screen-header :focus-visible { outline-color: #fff; }
+}
+/* On wider screens it is a red card, so the flakes need something to fall behind. */
+@media (min-width: 700px) {
+  [data-palette='christmas'] .waiting { z-index: 0; }
+}
+
+/* Progress: one more bulb lights up as you go. */
+.lights { display: flex; height: 22px; }
+.bulb { position: relative; flex: 1; min-width: 0; }
+.bulb::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 9px; border-bottom: 2px solid var(--pine);
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+}
+.bulb::after {
+  content: ''; position: absolute; left: 50%; top: 8px; width: 8px; height: 12px; margin-left: -4px;
+  border-radius: 50% 50% 50% 50% / 38% 38% 62% 62%; background: var(--bulb-off); box-shadow: inset 0 0 0 1.5px var(--bulb-line);
+}
+.bulb-on::after { background: var(--lime); box-shadow: inset 0 0 0 1px rgba(58, 16, 20, 0.25); }
+.bulb-on:nth-child(3n + 2)::after { background: #d93a47; }
+.bulb-on:nth-child(3n)::after { background: #37996a; }
+.bulb-on:nth-child(3n + 1)::after { animation: twinkle 3s ease-in-out infinite; }
+.lights-big { height: 32px; margin: -4px 0 -2px; }
+.lights-big .bulb::before { height: 12px; }
+.lights-big .bulb::after { top: 11px; width: 13px; height: 19px; margin-left: -6.5px; }
+
+/* Baubles: the ticks, and each group's icon. */
+[data-palette='christmas'] :is(.check-on, .check-off, .group-row-icon .group-badge) { position: relative; }
+[data-palette='christmas'] :is(.check-on, .check-off, .group-row-icon .group-badge)::before {
+  content: ''; position: absolute; left: 50%; top: -5px; width: 10px; height: 6px; margin-left: -5px;
+  border-radius: 2px 2px 1px 1px; background: #f4c142;
+}
+[data-palette='christmas'] .check-on { background: #b01e2b; color: #fff; }
+[data-palette='christmas'] .group-badge { background: #b01e2b; color: #fff; }
+[data-palette='christmas'] .group-row:nth-child(even) .group-badge { background: #1f6b45; }
+[data-palette='christmas'] .chip.ink .group-badge { background: #fff; color: #8f1622; }
+
+.xmas-snowman { width: 72px; height: 80px; }
+
+/* Ho ho ho! */
+.xmas-finish {
+  width: 100%; max-width: 420px; max-height: calc(100dvh - 32px); padding: 0; border: 0; border-radius: 32px; overflow: hidden auto;
+  background: var(--berry); color: var(--ink); animation: finish-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+.xmas-finish::backdrop { background: rgba(30, 6, 10, 0.6); }
+.xmas-finish-art { position: relative; padding-top: 28px; overflow: hidden; }
+.xmas-sleigh { display: block; width: 100%; height: auto; margin-bottom: -1px; }
+.xmas-finish-text { position: relative; background: #fff; padding: 4px 24px calc(env(safe-area-inset-bottom) + 16px); display: flex; flex-direction: column; gap: 14px; }
+.xmas-finish-text h2 { font-size: 38px; font-weight: 700; letter-spacing: -0.04em; line-height: 1.05; color: #b01e2b; }
+.xmas-finish-text p { display: flex; flex-direction: column; gap: 4px; font-size: 17px; overflow-wrap: anywhere; }
+.xmas-finish-text .btn-big { margin-top: 6px; white-space: normal; }
+/* The snow it stands on is white in the night look too. */
+[data-palette='christmas'] .xmas-finish-text { color: #3a1014; --muted: #76484a; --ink: #3a1014; }
+[data-palette='christmas'] .xmas-finish-text .btn.ink { background: #b01e2b; color: #fff; }
+@keyframes finish-in { from { opacity: 0; transform: translateY(40px) scale(0.96); } }
+@media (max-width: 459px) { .xmas-finish { width: calc(100% - 32px); } }
+[data-palette='christmas']:not([data-theme='dark']) .cal-num.cal-today.ink { color: #fff; }
+/* The general rule for this doesn't reach drawn-on layers like the snow and the bulbs. */
+@media (prefers-reduced-motion: reduce) {
+  .snow::before, .snow::after, .bulb-on::after { animation: none !important; }
+}

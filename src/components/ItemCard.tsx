@@ -5,6 +5,7 @@ import { formatDayMonth } from '../lib/dates'
 import { getOpenYouTubeApp, isIOS } from '../lib/device'
 import { rememberOpened } from '../lib/lastOpened'
 import { shortUrl, youtubeAppUrl } from '../lib/links'
+import { ticked } from '../lib/finish'
 import { EASE, still } from '../lib/motion'
 import { SOURCE_LABEL, type Board, type Item } from '../lib/types'
 import { useLongPress } from '../lib/useLongPress'
@@ -65,11 +66,10 @@ export default function ItemCard({ item, board, leaves = false }: { item: Item; 
 
   const change = () => {
     const before = { done: item.done, doneAt: item.doneAt }
+    const undo = () => setDone(item.id, before.done, before.doneAt)
     setDone(item.id, !item.done)
-    showToast(item.done ? 'Moved back to To do' : 'Marked done', {
-      label: 'Undo',
-      run: () => setDone(item.id, before.done, before.doneAt),
-    })
+    showToast(item.done ? 'Moved back to To do' : 'Marked done', { label: 'Undo', run: undo })
+    if (!item.done) ticked({ id: item.id, undo })
   }
 
   // Opening never marks done: record the open, and ask on return (see DonePrompt).

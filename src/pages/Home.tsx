@@ -6,6 +6,7 @@ import GroupFormSheet from '../components/GroupFormSheet'
 import GroupRow from '../components/GroupRow'
 import EmptyState from '../components/EmptyState'
 import { IconArrow, IconClose, IconPlus, IconSearch } from '../components/Icons'
+import Festive from '../components/Festive'
 import ItemCard from '../components/ItemCard'
 import { useStore } from '../data/store'
 import { trackedItems } from '../lib/boards'
@@ -102,7 +103,7 @@ export default function Home() {
   }
 
   return (
-    <main className="screen">
+    <main className={searching ? 'screen' : 'screen home-top'}>
       <header className="screen-header">
         <div className="header-text">
           <p className="muted small-13">{dateLabel()}</p>
@@ -162,6 +163,7 @@ export default function Home() {
       ) : (
         <div className="cols cols-home">
           <section className="raise card waiting">
+            <Festive show="home" />
             <div className="card-head">
               <span className="card-heading">Waiting for you</span>
               <span className="well pill-label">Last 30 days</span>

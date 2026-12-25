@@ -21,7 +21,7 @@
       try {
         const dark = localStorage.getItem('later.theme') === 'dark'
         const palette = localStorage.getItem('later.palette')
-        const grounds = { citrus: ['#F3E9D3', '#04211A'], midnight: ['#EAE8F7', '#01010D'] }
+        const grounds = { citrus: ['#F3E9D3', '#04211A'], midnight: ['#EAE8F7', '#01010D'], christmas: ['#FBF4F1', '#16090C'] }
         if (dark) document.documentElement.dataset.theme = 'dark'
         if (Object.hasOwn(grounds, palette)) document.documentElement.dataset.palette = palette
         document.querySelector('meta[name="theme-color"]').content = (document.documentElement.dataset.palette ? grounds[palette] : ['#E9E9E6', '#0D0D0F'])[dark ? 1 : 0]

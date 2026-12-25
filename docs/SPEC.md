@@ -369,8 +369,10 @@ A fourth theme in Settings, there all year and never switched on by itself. The 
 - **Playful parts:** light snowfall behind Home’s header, a string of lights as the progress bar, a bauble as the tick, and “Ho ho ho!” with falling snow when the last to-do on a board is ticked.
 - Primary buttons are red, so delete buttons are white with a dark outline and a bin icon. Colour is never the only sign.
 - Snow and twinkling stop when the page is hidden, and never start with reduced motion on.
+- “Ho ho ho!” also offers Undo. It shows only on the device where the last link was ticked, and never for a collection.
+- On tablets and computers the red is a card on Home, not the whole top of the page. Empty lists get a snowman, and a board shows one bulb per link (4 to 12 links; otherwise ten bulbs).
 - It has a night version for the hidden dark look. Text passes 4.5:1 in both.
-- The artwork loads only when the theme is on. The app icon stays the same.
+- The artwork is a separate file that runs only when the theme is on. The app icon stays the same.
 
 ## Friends (Phases 12 to 15)
 
@@ -445,7 +447,7 @@ Build in six small phases. Finish each one, deploy it, and check it on the real 
 6. **Polish.** Full soft-3D styling from the Visual style section, empty states, undo toast, Settings with JSON export, offline behaviour.
    - Check: screens match the mockup; the app opens and shows boards with no network; in a 1440 px desktop browser the layout stays centred and readable.
 
-Phases 1–6 are built. Added since, outside the phases: pin to top, a weekly review screen (`/review`) and board groups (`users/{uid}/groups`, with `groupId` on each board). The app uses only black, white, grey and neon: groups and boards no longer have visible colours, selected chips are black with neon text, and progress bars are neon on black. Settings has two more themes. Citrus: cream and forest green, with yellow in place of neon and orange for “Waiting for you” and the calendar’s saved days. Midnight: pale lavender and near-black, with mint in place of neon and indigo where Citrus has orange. Neon is the default, and the choice is remembered on that device. The groups’ and boards’ saved colours are kept in the data. Tapping the “Later” title on Home switches a dark look on or off, spreading from the title like a splash of water (1.5 s). It is meant to be hidden, so nothing in the app points to it; the choice is remembered on that device. Collections can be sorted by Newest (the default) or Most opened: pinned links first, then by `openCount`, latest opened and newest. The choice is remembered per board on that device.
+Phases 1–6 are built. Added since, outside the phases: pin to top, a weekly review screen (`/review`) and board groups (`users/{uid}/groups`, with `groupId` on each board). The app uses only black, white, grey and neon: groups and boards no longer have visible colours, selected chips are black with neon text, and progress bars are neon on black. Settings has two more themes. Citrus: cream and forest green, with yellow in place of neon and orange for “Waiting for you” and the calendar’s saved days. Midnight: pale lavender and near-black, with mint in place of neon and indigo where Citrus has orange. Neon is the default. The choice is saved to the account (`palette` in `users/{uid}/settings/look`), so every device shows it the next time it is opened, or at once if it is open. Each device also remembers it, for before the account has loaded and for shared pages. The groups’ and boards’ saved colours are kept in the data. Tapping the “Later” title on Home switches a dark look on or off, spreading from the title like a splash of water (1.5 s). It is meant to be hidden, so nothing in the app points to it; the choice is remembered on that device. Collections can be sorted by Newest (the default) or Most opened: pinned links first, then by `openCount`, latest opened and newest. The choice is remembered per board on that device.
 
 7. **Board types.** (Built.) To-do list or Collection for each board, and every count that depends on it. See “Board types”.
    - Check: switch Mobility to a collection. Its checkboxes go, “Waiting for you” drops by its to-do count and the weekly review skips it. Switch it back and anything done is still done.
@@ -455,7 +457,7 @@ Phases 1–6 are built. Added since, outside the phases: pin to top, a weekly re
    - Check: share Japan and open the link in a private tab: it shows without signing in, with no notes. Add it from another Google account into a new group; ticking a link there changes nothing on mine. Stop sharing, and the link no longer works.
 10. **Share a group.** (Built.) One link for a group and its boards. See “Sharing”.
    - Check: share Travel, untick one board while adding, and only the others arrive.
-11. **Christmas theme.** See “Christmas theme”.
+11. **Christmas theme.** (Built.) See “Christmas theme”.
    - Check: pick it in Settings on the iPhone; snow falls, the lights fill as links are ticked, and finishing a board says “Ho ho ho!”. With Reduce Motion on, nothing moves. The other themes look the same as before.
 12. **Friends.** Profile, invitation link and the friends list. See “Friends”.
    - Check: a second account accepts the link and both see each other; the link doesn’t work a second time; no email or Google photo shows anywhere.

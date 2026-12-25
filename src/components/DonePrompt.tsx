@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../data/store'
 import { isCollection } from '../lib/boards'
+import { ticked } from '../lib/finish'
 import { clearLastOpened, readLastOpened } from '../lib/lastOpened'
 import { shortUrl } from '../lib/links'
 import { IconCheck } from './Icons'
@@ -43,8 +44,10 @@ export default function DonePrompt() {
     clearLastOpened()
     setPendingId(null)
     if (done) {
+      const undo = () => setDone(item.id, false)
       setDone(item.id, true)
-      showToast('Marked done', { label: 'Undo', run: () => setDone(item.id, false) })
+      showToast('Marked done', { label: 'Undo', run: undo })
+      ticked({ id: item.id, undo })
     }
   }
 

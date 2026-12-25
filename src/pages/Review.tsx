@@ -8,6 +8,7 @@ import Track from '../components/Track'
 import { useStore } from '../data/store'
 import { trackedItems } from '../lib/boards'
 import { addDays, formatDayMonth, startOfDay } from '../lib/dates'
+import { ticked } from '../lib/finish'
 import { rememberOpened } from '../lib/lastOpened'
 import { shortUrl } from '../lib/links'
 import { SOURCE_LABEL, type Item } from '../lib/types'
@@ -67,9 +68,11 @@ export default function Review() {
 
   const done = (item: Item) => {
     const pos = at
+    const undo = () => (setDone(item.id, false, null), back(item, pos))
     setDone(item.id, true)
     record(item, 'done')
-    showToast('Marked done', { label: 'Undo', run: () => (setDone(item.id, false, null), back(item, pos)) })
+    showToast('Marked done', { label: 'Undo', run: undo })
+    ticked({ id: item.id, undo })
   }
   const keep = (item: Item) => record(item, 'kept')
   const remove = (item: Item) => {

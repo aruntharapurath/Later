@@ -9,6 +9,7 @@ import GroupBadge from '../components/GroupIcon'
 import ItemCard from '../components/ItemCard'
 import ShareSheet from '../components/ShareSheet'
 import PageLink from '../components/PageLink'
+import Track from '../components/Track'
 import TagsSheet from '../components/TagsSheet'
 import { useStore } from '../data/store'
 import { isCollection } from '../lib/boards'
@@ -17,6 +18,7 @@ import { OTHER, groupOf } from '../lib/groups'
 import { useArrive } from '../lib/motion'
 import { sortByOpens, sortForBoard } from '../lib/stats'
 import { tagsByUse, tagsOf } from '../lib/tags'
+import { isChristmas } from '../lib/theme'
 import type { Source } from '../lib/types'
 
 type Filter = 'all' | Source
@@ -207,6 +209,11 @@ export default function BoardPage() {
           <span className="muted">{!collection ? `/ ${boardItems.length} done` : boardItems.length === 1 ? 'link' : 'links'}</span>
         </p>
       </header>
+
+      {/* One bulb for each link, or ten where that would be too few or too many. */}
+      {isChristmas() && !collection && boardItems.length > 0 && (
+        <Track pct={(doneCount / boardItems.length) * 100} bulbs={boardItems.length >= 4 && boardItems.length <= 12 ? boardItems.length : 10} className="lights-big" />
+      )}
 
       {!collection && (
         <div className="segmented well" role="tablist" aria-label="Show">

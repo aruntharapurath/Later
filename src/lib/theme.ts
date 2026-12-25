@@ -1,10 +1,12 @@
-// Two choices, both remembered on this device only: the theme picked in Settings (Neon, Citrus or Midnight), and
-// its dark look. The dark look is a hidden extra: tapping "Later" on Home switches it.
+// Two choices, both remembered on this device: the theme picked in Settings (Neon, Citrus, Midnight or Christmas),
+// which is also saved to the account so every device follows it, and its dark look, which is for this device only. The dark look is a hidden extra: tapping "Later" on Home switches it.
 // index.html applies both before the first paint, so keep the keys and colours there in step.
+import { useSyncExternalStore } from 'react'
+import { flushSync } from 'react-dom'
 import { transition } from './motion'
 import { splashFrames } from './splash'
 
-export type Palette = 'neon' | 'citrus' | 'midnight'
+export type Palette = 'neon' | 'citrus' | 'midnight' | 'christmas'
 
 const DARK_KEY = 'later.theme'
 const PALETTE_KEY = 'later.palette'
@@ -13,10 +15,13 @@ const GROUND: Record<Palette, [string, string]> = {
   neon: ['#E9E9E6', '#0D0D0F'],
   citrus: ['#F3E9D3', '#04211A'],
   midnight: ['#EAE8F7', '#01010D'],
+  christmas: ['#FBF4F1', '#16090C'],
 }
 
 const root = document.documentElement
 export const getPalette = (): Palette => (root.dataset.palette as Palette | undefined) ?? 'neon'
+/** The one theme with artwork as well as colours. */
+export const isChristmas = (): boolean => getPalette() === 'christmas'
 const isDark = (): boolean => root.dataset.theme === 'dark'
 
 function apply(palette: Palette, dark: boolean): void {
@@ -26,6 +31,7 @@ function apply(palette: Palette, dark: boolean): void {
   else delete root.dataset.theme
   // Colours the browser's or phone's own bars.
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', GROUND[palette][dark ? 1 : 0])
+  listeners.forEach((l) => l())
 }
 
 function remember(key: string, value: string): void {
@@ -52,11 +58,29 @@ export function toggleTheme(title: Element): void {
   splash(title, () => apply(getPalette(), dark))
 }
 
-/** `changed` runs together with the new colours, so it must update the page at once. */
-export function choosePalette(palette: Palette, from: Element, changed: () => void): void {
+/** The latest theme asked for, which the splash may not have drawn yet. */
+let wanted: string = getPalette()
+
+/** Picked in Settings. The store saves it to the account as well, for your other devices. */
+export function choosePalette(palette: Palette, from: Element): void {
+  wanted = palette
   remember(PALETTE_KEY, palette)
-  splash(from, () => {
-    apply(palette, isDark())
-    changed()
-  })
+  // Drawn at once, so the splash uncovers the page as it will look.
+  splash(from, () => flushSync(() => apply(palette, isDark())))
 }
+
+/** The theme saved in the account, perhaps picked on another device. The dark look stays as it is on this one. */
+export function followPalette(palette: unknown): void {
+  if (typeof palette !== 'string' || !Object.hasOwn(GROUND, palette) || palette === wanted) return
+  wanted = palette
+  remember(PALETTE_KEY, palette)
+  apply(palette as Palette, isDark())
+}
+
+const listeners = new Set<() => void>()
+const subscribe = (listener: () => void) => {
+  listeners.add(listener)
+  return () => void listeners.delete(listener)
+}
+/** The current theme. Redraws whatever uses it when it changes. */
+export const usePalette = (): Palette => useSyncExternalStore(subscribe, getPalette)

@@ -24,6 +24,7 @@ import { detectSource } from '../lib/links'
 import { parseShare, type Shared, type SharedContent, type ShareTarget } from '../lib/share'
 import { opensOf } from '../lib/stats'
 import { moveTagIds } from '../lib/tags'
+import { followPalette, type Palette } from '../lib/theme'
 import {
   BOARD_COLORS,
   GROUP_COLOR_KEYS,
@@ -96,6 +97,8 @@ interface Store {
   loadShare: (shareId: string) => Promise<Shared | null>
   /** Saves shared boards as your own, with everything still to do. Returns the new boards' ids. */
   addSharedBoards: (shared: SharedContent[], groupId: string | null) => string[]
+  /** Saves the theme to the account, so your other devices follow it. */
+  saveTheme: (palette: Palette) => void
   signOut: () => Promise<void>
 }
 
@@ -254,7 +257,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       onError,
     )
+    // Losing this one only means the theme stays as it was on this device.
+    const unsubLook = onSnapshot(doc(db, 'users', uid, 'settings', 'look'), (snap) => followPalette(snap.data()?.palette), console.error)
     return () => {
+      unsubLook()
       unsubBoards()
       unsubGroups()
       unsubItems()
@@ -530,6 +536,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         })
         commitAll(ops)
         return ids
+      },
+      saveTheme: (palette) => {
+        setDoc(doc(db, 'users', requireUid(), 'settings', 'look'), { palette }, { merge: true }).catch(reportWriteError)
       },
       signOut: () => firebaseSignOut(auth),
     }

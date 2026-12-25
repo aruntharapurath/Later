@@ -1,9 +1,11 @@
 import { Navigate, Route, Routes, useMatch } from 'react-router-dom'
 import DonePrompt from './components/DonePrompt'
+import Festive from './components/Festive'
 import SideMenu from './components/SideMenu'
 import TabBar from './components/TabBar'
 import Toast from './components/Toast'
 import { useStore } from './data/store'
+import { usePalette } from './lib/theme'
 import BoardPage from './pages/Board'
 import CalendarPage from './pages/Calendar'
 import GroupPage from './pages/Group'
@@ -16,6 +18,8 @@ import SignIn from './pages/SignIn'
 
 export default function App() {
   const { status } = useStore()
+  // The Christmas theme has its own artwork, so a change of theme redraws every page.
+  usePalette()
   const shared = useMatch('/shared/:id')
 
   // Works for anyone with the link, signed in or not.
@@ -61,6 +65,7 @@ export default function App() {
         <DonePrompt />
       </div>
       <TabBar />
+      <Festive show="finish" />
     </div>
   )
 }
