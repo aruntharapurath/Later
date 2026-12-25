@@ -8,8 +8,10 @@ import { useStore } from './data/store'
 import { usePalette } from './lib/theme'
 import BoardPage from './pages/Board'
 import CalendarPage from './pages/Calendar'
+import FriendsPage from './pages/Friends'
 import GroupPage from './pages/Group'
 import Home from './pages/Home'
+import InvitationPage from './pages/Invitation'
 import Save from './pages/Save'
 import Review from './pages/Review'
 import Settings from './pages/Settings'
@@ -21,12 +23,21 @@ export default function App() {
   // The Christmas theme has its own artwork, so a change of theme redraws every page.
   usePalette()
   const shared = useMatch('/shared/:id')
+  const invitation = useMatch('/friend/:id')
 
-  // Works for anyone with the link, signed in or not.
+  // These two work for anyone with the link, signed in or not.
   if (shared) {
     return (
       <div className="app">
         <SharedPage key={shared.params.id} id={shared.params.id!} />
+      </div>
+    )
+  }
+
+  if (invitation) {
+    return (
+      <div className="app">
+        <InvitationPage key={invitation.params.id} id={invitation.params.id!} />
       </div>
     )
   }
@@ -57,6 +68,7 @@ export default function App() {
         <Route path="/calendar" element={<CalendarPage />} />
         <Route path="/save" element={<Save />} />
         <Route path="/settings" element={<Settings />} />
+        <Route path="/friends" element={<FriendsPage />} />
         <Route path="/review" element={<Review />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

@@ -1,10 +1,11 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import BoardFormSheet from '../components/BoardFormSheet'
 import DeleteBoardSheet from '../components/DeleteBoardSheet'
 import EmptyState from '../components/EmptyState'
 import GroupFormSheet, { DeleteGroupSheet } from '../components/GroupFormSheet'
 import GroupBadge from '../components/GroupIcon'
-import { IconDown, IconEdit, IconPlus, IconTrash, IconUp } from '../components/Icons'
+import { IconDown, IconEdit, IconForward, IconPlus, IconTrash, IconUp } from '../components/Icons'
 import ThemePicker from '../components/ThemePicker'
 import { useStore } from '../data/store'
 import { isCollection, linkCount } from '../lib/boards'
@@ -83,6 +84,14 @@ export default function Settings() {
               </button>
             </div>
           </section>
+
+          <Link to="/friends" className="raise card settings-link">
+            <span>
+              <span className="card-title">Friends</span>
+              <span className="muted small-13">Your profile, friends and invitations</span>
+            </span>
+            <IconForward size={20} />
+          </Link>
 
           <ThemePicker />
 

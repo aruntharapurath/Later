@@ -19,7 +19,7 @@ export default function SideMenu() {
     { to: '/', label: 'Home', Icon: IconHome, active: pathname === '/' || (!!groupId && !inGroup) },
     { to: '/calendar', label: 'Calendar', Icon: IconCalendar, active: pathname.startsWith('/calendar') },
     { to: board ? `/save?board=${board.id}` : '/save', label: 'Add link', Icon: IconPlus, active: pathname.startsWith('/save') },
-    { to: '/settings', label: 'Settings', Icon: IconSettings, active: pathname.startsWith('/settings') },
+    { to: '/settings', label: 'Settings', Icon: IconSettings, active: pathname.startsWith('/settings') || pathname === '/friends' },
   ]
   const look = (active: boolean) => (active ? 'side-link side-link-active' : 'side-link')
 

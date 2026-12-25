@@ -75,6 +75,7 @@ The screenshots and recording use sample data.
 - **"Done with this?" prompt.** Opening a link never marks it done. On a to-do list, Later asks when you come back.
 - **Weekly review.** Go through the past week's to-do links one by one: done, keep or delete.
 - **Calendar and search.** Find links by the day you saved them, or by title, note and tag.
+- **Friends.** Add someone with a link that works once. They see the name and drawn character you choose, never your email or photo.
 - **Four themes.** Pick Neon, Citrus, Midnight or a snowy Christmas in Settings, and all your devices follow.
 - **Phone, tablet and desktop.** The layout adapts to the screen, from one column on a phone to a side menu on a desktop.
 - **Works offline.** Changes sync when you're back online.

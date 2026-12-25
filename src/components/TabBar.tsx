@@ -16,7 +16,7 @@ export default function TabBar() {
     { to: '/', label: 'Home', Icon: IconHome, active: pathname === '/' || !!boardId || pathname.startsWith('/group/') },
     { to: '/calendar', label: 'Calendar', Icon: IconCalendar, active: pathname.startsWith('/calendar') },
     { to: boardId ? `/save?board=${boardId}` : '/save', label: 'Add link', Icon: IconPlus, active: pathname.startsWith('/save') },
-    { to: '/settings', label: 'Settings', Icon: IconSettings, active: pathname.startsWith('/settings') },
+    { to: '/settings', label: 'Settings', Icon: IconSettings, active: pathname.startsWith('/settings') || pathname === '/friends' },
   ]
   const active = tabs.findIndex((t) => t.active)
 

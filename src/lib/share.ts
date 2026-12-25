@@ -1,8 +1,7 @@
 import { GROUP_ICON_KEYS } from '../components/GroupIcon'
-import { HOSTING_DOMAINS } from '../firebase'
 import { linkCount } from './boards'
 import { boardsInGroup } from './groups'
-import { detectSource, normalizeUrl } from './links'
+import { detectSource, normalizeUrl, publicUrl } from './links'
 import { sortForBoard } from './stats'
 import type { Board, BoardKind, Group, GroupIconKey, Item, Source, Tag } from './types'
 
@@ -38,11 +37,7 @@ export type ShareTarget = { type: 'board'; board: Board } | { type: 'group'; gro
 /** Also in firestore.rules. */
 export const SHARE_MAX = 1000
 
-/** Always the short address, even when shared from the old one. */
-export const shareUrl = (id: string) => {
-  const { hostname, origin } = window.location
-  return `${HOSTING_DOMAINS.includes(hostname) ? `https://${HOSTING_DOMAINS[0]}` : origin}/shared/${id}`
-}
+export const shareUrl = (id: string) => publicUrl(`/shared/${id}`)
 
 /** The shared boards: one, or a group's. */
 export const sharedBoards = (s: Shared): SharedContent[] => (s.type === 'group' ? s.boards : [s])

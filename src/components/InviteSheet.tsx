@@ -1,0 +1,86 @@
+import { useState } from 'react'
+import { inviteUrl, type Friend, type Profile } from '../lib/friends'
+import Character from './Character'
+import { IconLink, IconShare } from './Icons'
+import Sheet from './Sheet'
+
+interface Props {
+  inviteId: string
+  me: Profile
+  /** The friend who used this link while it was open here. */
+  accepted?: Friend
+  onClose: () => void
+}
+
+/** One invitation link, to send to one person. */
+export default function InviteSheet({ inviteId, me, accepted, onClose }: Props) {
+  const [info, setInfo] = useState<string | null>(null)
+  const url = inviteUrl(inviteId)
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url)
+      setInfo('Link copied')
+    } catch {
+      setInfo('Could not copy. Press and hold the link to copy it.')
+    }
+  }
+  // Closing the phone's share menu without sending is not an error.
+  const send = () => navigator.share({ title: 'Later', text: `${me.name} wants to be friends on Later`, url }).catch(() => {})
+
+  if (accepted) {
+    return (
+      <Sheet title="Invitation accepted" onClose={onClose}>
+        <div className="friend-row">
+          <Character who={accepted.character} size={56} />
+          <p className="friend-name" role="status">
+            You and {accepted.name} are friends now
+          </p>
+        </div>
+        <div className="sheet-actions">
+          <button type="button" className="btn ink" onClick={onClose}>
+            Done
+          </button>
+        </div>
+      </Sheet>
+    )
+  }
+
+  return (
+    <Sheet title="Invite a friend" onClose={onClose}>
+      <p className="muted">Send this link to one person. It works once, for 7 days.</p>
+      <div className="link-card well">
+        <span className="link-card-icon knob">
+          <IconLink size={18} />
+        </span>
+        <span className="share-url">{url.replace('https://', '')}</span>
+        <button type="button" className="btn knob" onClick={copy}>
+          Copy
+        </button>
+      </div>
+      <p className="muted small-13 share-info" role="status">
+        {info}
+      </p>
+      <div className="share-row raise friend-row">
+        <Character who={me.character} />
+        <span>
+          <span className="toggle-label">What they will see</span>
+          <span className="muted small-13">Your name and character. None of your boards or links.</span>
+        </span>
+      </div>
+      {typeof navigator.share === 'function' && (
+        <button type="button" className="btn btn-big btn-split ink" onClick={send}>
+          Send link
+          <span className="lime-circle big">
+            <IconShare size={20} />
+          </span>
+        </button>
+      )}
+      <div className="sheet-actions">
+        <button type="button" className="btn knob" onClick={onClose}>
+          Close
+        </button>
+      </div>
+    </Sheet>
+  )
+}

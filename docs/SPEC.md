@@ -380,16 +380,20 @@ Friends, not followers: both people agree, and nothing is public. Friends make b
 
 **Friends (Phase 12)**
 
-- A profile has a name I type and a picture chosen from a drawn set. My Google name, photo and email are never shown to anyone.
-- I invite someone with a link I send myself. It works once and stops after 7 days. There is no search for people.
-- Settings gets a Friends row: invite, see and remove friends. Removing is mutual and silent.
-- A friend sees only my name and picture, until I invite them to something.
+- Settings gets a Friends row. There is no Friends tab, and Home doesn’t change until Phase 13.
+- **Profile:** the first time I open Friends I type a name and pick one of 12 drawn characters. No photos: the free plan has nowhere to store them. The characters use the theme’s own colours. My Google name, photo and email are never shown to anyone.
+- Changing my name or character changes it for all my friends.
+- **Inviting:** “Invite a friend” makes a link that I send myself: `https://getlater.web.app/friend/<id>`, with a random 20-character id. **One link per friend:** the first person to accept uses it up, and it stops after 7 days. A link nobody has used yet can be cancelled. There is no search for people.
+- **Accepting:** the page shows my name and character. The other person signs in if needed, makes a profile if they have none, and taps Accept or “Not now”. The link survives signing in.
+- It says so when a link was used, cancelled or has run out, when it is my own, and when we are already friends.
+- **The list** shows each friend’s name and character, and invitations still waiting. Removing a friend asks first, is mutual and silent. They need a new link to come back, so there is no separate block.
+- A friend sees only my name and character, until I invite them to something.
 
 **Boards together (Phase 13)**
 
 - “New board together” starts an empty board, or a copy of one of my boards (without notes, unless I include them). My original stays private.
 - **Up to 10 people, including the person who made it.** An invitation that hasn’t been answered holds a place. The security rules enforce this as well as the app. At 10, Invite says the board is full.
-- Only friends can be invited, and they join only when they accept.
+- Friends can be invited from the list. Someone who isn’t a friend yet can be sent a board invitation link: accepting it makes us friends and joins the board in one step. Nobody joins without accepting.
 - Every member can add links, edit titles, notes and tags, and delete the links they added. The owner can also delete any link, rename or delete the board, and invite or remove people.
 - Each link shows who added it. Notes are visible to every member, and the form says so.
 - **Leaving:** their links stay and their ticks stop counting. The owner has to hand the board over or delete it before leaving.
@@ -398,7 +402,7 @@ Friends, not followers: both people agree, and nothing is public. Friends make b
 **Done together (Phase 14)**
 
 - Each person ticks for themselves. Nobody can tick for someone else.
-- A link shows the pictures of those who finished it: “Sam finished this, your turn”. With more than three, it shows three and “+4”.
+- A link shows the characters of those who finished it: “Sam finished this, your turn”. With more than three, it shows three and “+4”.
 - When everyone has finished a link, the last person sees a small celebration, and the others see it next time they open the board.
 - **Weekly streak:** a week (Monday to Sunday) counts when at least half the members, and never fewer than two, finish a link.
 - No points, ranking or leaderboard. What someone opened, and when, is never shown.
@@ -406,6 +410,7 @@ Friends, not followers: both people agree, and nothing is public. Friends make b
 
 **Groups together (Phase 15)**
 
+- If inviting people one by one is a chore, consider one link for several people here.
 - The same for a whole group: one invitation covers all its boards, now and later. **Up to 10 people**, counted the same way.
 - Members see every board in the group, so a private board can’t be put in it. A copy can.
 
@@ -413,10 +418,10 @@ Friends, not followers: both people agree, and nothing is public. Friends make b
 
 | Where | Holds | Who can read it |
 | --- | --- | --- |
-| `profiles/{uid}` | name, picture | Me and my friends |
+| `profiles/{uid}` | name, character | Me and my friends |
 | `friends/{uidA_uidB}` | both account ids, since | Those two |
-| `invites/{id}` | who sent it, name, picture, expiry | Anyone signed in with the link; no listing |
-| `together/{id}` | `type` (`board` or `group`), name, icon, `ownerId`, `memberIds`, `invitedIds`, each member’s name and picture | Members and people invited |
+| `invites/{id}` | who sent it, name, character, expiry | Anyone with the link, signed in or not; nobody can list them, except I can list my own |
+| `together/{id}` | `type` (`board` or `group`), name, icon, `ownerId`, `memberIds`, `invitedIds`, each member’s name and character | Members and people invited |
 | `together/{id}/boards`, `/items` | As for my own, plus `addedBy` and `doneBy` (account id → time) in place of `done` and `doneAt` | Members |
 
 - Rules: `memberIds` and `invitedIds` hold 10 at most between them; people can only add or remove themselves, except the owner; in `doneBy` each person can change only their own entry.
@@ -459,7 +464,7 @@ Phases 1–6 are built. Added since, outside the phases: pin to top, a weekly re
    - Check: share Travel, untick one board while adding, and only the others arrive.
 11. **Christmas theme.** (Built.) See “Christmas theme”.
    - Check: pick it in Settings on the iPhone; snow falls, the lights fill as links are ticked, and finishing a board says “Ho ho ho!”. With Reduce Motion on, nothing moves. The other themes look the same as before.
-12. **Friends.** Profile, invitation link and the friends list. See “Friends”.
+12. **Friends.** (Built.) Profile, invitation link and the friends list. See “Friends”.
    - Check: a second account accepts the link and both see each other; the link doesn’t work a second time; no email or Google photo shows anywhere.
 13. **Boards together.** Invitations, adding links together, and leaving. The 10-person limit is tested against the security rules.
    - Check: both accounts add a link and each sees the other’s; an 11th person is refused; someone not invited can’t open the board; my other boards stay private.

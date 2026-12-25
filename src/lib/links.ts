@@ -1,3 +1,4 @@
+import { HOSTING_DOMAINS } from '../firebase'
 import type { Source } from './types'
 
 const TRACKING_PARAMS = [/^utm_/i, /^igsh/i, /^si$/i, /^fbclid$/i, /^gclid$/i, /^mc_(cid|eid)$/i, /^feature$/i, /^_ga$/i]
@@ -94,4 +95,10 @@ export function shortUrl(raw: string): string {
   if (!url) return raw
   const text = url.hostname.replace(/^www\./, '') + url.pathname.replace(/\/$/, '') + url.search
   return text.length > 42 ? `${text.slice(0, 41)}…` : text
+}
+
+/** A link to send to someone. Always the short address, even when sent from the old one. */
+export const publicUrl = (path: string): string => {
+  const { hostname, origin } = window.location
+  return `${HOSTING_DOMAINS.includes(hostname) ? `https://${HOSTING_DOMAINS[0]}` : origin}${path}`
 }

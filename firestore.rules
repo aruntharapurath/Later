@@ -39,5 +39,72 @@ service cloud.firestore {
         && request.resource.data.type == resource.data.type;
       allow delete: if request.auth != null && (resource == null || mine(resource.data));
     }
+
+    // Friends. Both sides agree: one makes an invitation, the other accepts it, and nobody can look anyone up.
+    function signedIn() {
+      return request.auth != null;
+    }
+    // The same id whichever of the two asks.
+    function pair(a, b) {
+      return a < b ? a + '_' + b : b + '_' + a;
+    }
+    function profilePath(uid) {
+      return /databases/$(database)/documents/profiles/$(uid);
+    }
+    function friendsPath(a, b) {
+      return /databases/$(database)/documents/friends/$(pair(a, b));
+    }
+
+    // A name and a drawn character, seen only by friends.
+    match /profiles/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || exists(friendsPath(request.auth.uid, uid)));
+      allow list: if false;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'character'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 30
+        && request.resource.data.character in ['fox', 'cat', 'bear', 'rabbit', 'owl', 'frog', 'penguin', 'ghost', 'cactus', 'mushroom', 'robot', 'whale'];
+    }
+
+    // An invitation link. It shows its owner's name and character, works for 7 days, and is deleted by whoever accepts it.
+    match /invites/{inviteId} {
+      function looksLikeOwner() {
+        let profile = getAfter(profilePath(request.auth.uid)).data;
+        return request.resource.data.name == profile.name && request.resource.data.character == profile.character;
+      }
+      allow get: if true;
+      allow list: if signedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if signedIn() && inviteId.size() >= 20
+        && request.resource.data.keys().hasOnly(['ownerId', 'name', 'character', 'createdAt'])
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && looksLikeOwner();
+      allow update: if signedIn() && resource.data.ownerId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'character'])
+        && looksLikeOwner();
+      allow delete: if signedIn() && (resource.data.ownerId == request.auth.uid
+        || getAfter(friendsPath(request.auth.uid, resource.data.ownerId)).data.inviteId == inviteId);
+    }
+
+    // Two people who are friends. Made only by accepting an invitation, which it uses up. Either one can end it.
+    match /friends/{friendsId} {
+      function accepting(data) {
+        let invite = get(/databases/$(database)/documents/invites/$(data.inviteId)).data;
+        return invite.ownerId != request.auth.uid
+          && request.time < invite.createdAt + duration.value(7, 'd')
+          && friendsId == pair(request.auth.uid, invite.ownerId)
+          && data.members == (request.auth.uid < invite.ownerId ? [request.auth.uid, invite.ownerId] : [invite.ownerId, request.auth.uid])
+          && !existsAfter(/databases/$(database)/documents/invites/$(data.inviteId))
+          && existsAfter(profilePath(request.auth.uid));
+      }
+      allow read: if signedIn() && request.auth.uid in resource.data.members;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['members', 'inviteId', 'since'])
+        && request.resource.data.inviteId is string
+        && request.resource.data.since == request.time
+        && accepting(request.resource.data);
+      allow update: if false;
+      allow delete: if signedIn() && request.auth.uid in resource.data.members;
+    }
   }
 }
