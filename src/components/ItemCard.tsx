@@ -11,6 +11,7 @@ import { SOURCE_LABEL, type Board, type Item } from '../lib/types'
 import { nameOn } from '../lib/together'
 import { useLongPress } from '../lib/useLongPress'
 import Character from './Character'
+import { FinishedBy } from './DoneTogether'
 import { IconArrow, IconCheck, IconEdit, IconPin } from './Icons'
 import ItemSheet from './ItemSheet'
 import SourceIcon from './SourceIcon'
@@ -142,6 +143,7 @@ export default function ItemCard({ item, board, leaves = false }: { item: Item; 
               Added by {nameOn(together, item.addedBy, user?.uid)}
             </p>
           )}
+          {together && !collection && <FinishedBy item={item} together={together} />}
           <button type="button" className="sr-focusable" onClick={() => setEditing(true)}>
             {together ? 'Edit or delete' : 'Edit, move or delete'}
           </button>

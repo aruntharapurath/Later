@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Character from '../components/Character'
 import EmptyState from '../components/EmptyState'
-import { IconBack, IconForward, IconLink, IconMore, IconPeople, IconPlus } from '../components/Icons'
+import { IconForward, IconLink, IconMore, IconPeople, IconPlus } from '../components/Icons'
 import InviteSheet from '../components/InviteSheet'
 import ProfileForm from '../components/ProfileForm'
 import Sheet from '../components/Sheet'
@@ -36,18 +36,9 @@ export default function FriendsPage() {
     }
   }
 
-  const topbar = (
-    <div className="topbar">
-      <Link to="/settings" className="round-btn knob" aria-label="Back to Settings">
-        <IconBack size={20} />
-      </Link>
-    </div>
-  )
-
   if (!uid || profile === undefined || (profile && !friends)) {
     return (
       <main className="screen narrow">
-        {topbar}
         <h1 className="screen-title">Friends</h1>
         <p className="muted empty">{failed ? 'Could not load your friends. Please try again later.' : navigator.onLine ? 'Loading…' : 'You’re offline. Connect to see your friends.'}</p>
       </main>
@@ -57,7 +48,6 @@ export default function FriendsPage() {
   if (!profile) {
     return (
       <main className="screen narrow">
-        {topbar}
         <h1 className="screen-title">Your profile</h1>
         <p className="muted">This is all your friends see. Never your email or Google photo.</p>
         <ProfileForm onSave={(p) => saveProfile(uid, p, [], [])} />
@@ -67,7 +57,6 @@ export default function FriendsPage() {
 
   return (
     <main className="screen narrow">
-      {topbar}
       <h1 className="screen-title">Friends</h1>
 
       <section className="raise friend-card friend-row" aria-label="Your profile">

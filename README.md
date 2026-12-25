@@ -77,6 +77,7 @@ The screenshots and recording use sample data.
 - **Calendar and search.** Find links by the day you saved them, or by title, note and tag.
 - **Friends.** Add someone with a link that works once. They see the name and drawn character you choose, never your email or photo.
 - **Boards together.** Fill a board with up to 10 people. Everyone adds links, and each person ticks off their own. Your own boards stay private.
+- **Done together.** See who has finished a link, celebrate when everyone has, and keep a weekly streak. No points or rankings.
 - **Four themes.** Pick Neon, Citrus, Midnight or a snowy Christmas in Settings, and all your devices follow.
 - **Phone, tablet and desktop.** The layout adapts to the screen, from one column on a phone to a side menu on a desktop.
 - **Works offline.** Changes sync when you're back online.

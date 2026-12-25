@@ -81,6 +81,10 @@ export interface Item {
   updatedAt: Date | null
   /** Boards together only: the account that added it. */
   addedBy?: string
+  /** Boards together only: who finished it, and when. */
+  doneBy?: Record<string, Date | null>
+  /** Boards together only: who was on the board when all of them had finished it. */
+  everyone?: string[]
 }
 
 export const BOARD_COLORS = ['#4B4BD8', '#E0484D', '#0FA08F', '#E08A0B', '#C83D92']

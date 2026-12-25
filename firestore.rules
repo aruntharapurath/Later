@@ -147,7 +147,7 @@ service cloud.firestore {
       }
       function valid() {
         let b = next();
-        return b.keys().hasOnly(['type', 'name', 'kind', 'tags', 'ownerId', 'memberIds', 'invitedIds', 'linkIds', 'lastLink', 'people', 'createdAt'])
+        return b.keys().hasOnly(['type', 'name', 'kind', 'tags', 'ownerId', 'memberIds', 'invitedIds', 'linkIds', 'lastLink', 'joined', 'people', 'createdAt'])
           && b.type == 'board'
           && b.name is string && b.name.size() > 0 && b.name.size() <= 40
           && b.kind in ['todo', 'collection']
@@ -190,8 +190,13 @@ service cloud.firestore {
       function changesOwnName() {
         return changesOnly(['people']) && changesOnlyPerson(me()) && asInProfile(me());
       }
+      // When someone joined, for the weekly streak. Only their own entry, and only now.
+      function joinedNow() {
+        let changed = next().get('joined', {}).diff(was().get('joined', {})).affectedKeys();
+        return changed.size() == 0 || (changed.hasOnly([me()]) && next().joined[me()] == request.time);
+      }
       function joinsWhenInvited() {
-        return changesOnly(['memberIds', 'invitedIds', 'people'])
+        return changesOnly(['memberIds', 'invitedIds', 'people', 'joined']) && joinedNow()
           && me() in was().invitedIds
           && next().invitedIds == was().invitedIds.removeAll([me()])
           && next().memberIds == was().memberIds.concat([me()])
@@ -200,7 +205,7 @@ service cloud.firestore {
       function joinsWithLink() {
         let link = next().lastLink;
         let invite = get(/databases/$(database)/documents/invites/$(link)).data;
-        return changesOnly(['memberIds', 'linkIds', 'lastLink', 'people'])
+        return changesOnly(['memberIds', 'linkIds', 'lastLink', 'people', 'joined']) && joinedNow()
           && !(me() in was().people)
           && link in was().linkIds
           && invite.boardId == boardId && invite.ownerId == was().ownerId
@@ -222,7 +227,7 @@ service cloud.firestore {
       allow read: if signedIn() && (me() in resource.data.memberIds || me() in resource.data.invitedIds);
       allow create: if signedIn() && valid()
         && next().ownerId == me() && next().memberIds == [me()]
-        && next().invitedIds == [] && next().linkIds == [] && !('lastLink' in next())
+        && next().invitedIds == [] && next().linkIds == [] && !('lastLink' in next()) && !('joined' in next())
         && next().createdAt == request.time
         && asInProfile(me());
       allow update: if signedIn() && valid() && (
@@ -238,7 +243,7 @@ service cloud.firestore {
         }
         function validItem() {
           let i = request.resource.data;
-          return i.keys().hasOnly(['url', 'source', 'title', 'note', 'tagIds', 'addedBy', 'doneBy', 'createdAt', 'updatedAt'])
+          return i.keys().hasOnly(['url', 'source', 'title', 'note', 'tagIds', 'addedBy', 'doneBy', 'everyone', 'createdAt', 'updatedAt'])
             && i.url is string && i.url.size() <= 4000 && i.url.matches('^https?://.*')
             && i.source in ['instagram', 'youtube', 'youtube_short', 'other']
             && i.title is string && i.title.size() <= 200
@@ -252,12 +257,19 @@ service cloud.firestore {
           return done.diff(resource.data.doneBy).affectedKeys().hasOnly([me()])
             && (!(me() in done) || (done[me()] is timestamp && done[me()] <= request.time));
         }
+        // That everyone finished it: all the members, and only once they all have.
+        function everyoneDid() {
+          let i = request.resource.data;
+          return !('everyone' in i.diff(resource.data).affectedKeys())
+            || (i.everyone == board().memberIds && i.everyone.size() > 1 && i.doneBy.keys().hasAll(i.everyone));
+        }
         allow read: if signedIn() && me() in board().memberIds;
         allow create: if signedIn() && me() in board().memberIds && validItem()
-          && request.resource.data.addedBy == me() && request.resource.data.doneBy == {};
+          && request.resource.data.addedBy == me() && request.resource.data.doneBy == {}
+          && !('everyone' in request.resource.data);
         allow update: if signedIn() && me() in board().memberIds && validItem()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'note', 'tagIds', 'doneBy', 'updatedAt'])
-          && ownTick();
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'note', 'tagIds', 'doneBy', 'everyone', 'updatedAt'])
+          && ownTick() && everyoneDid();
         allow delete: if signedIn() && me() in board().memberIds
           && (resource.data.addedBy == me() || board().ownerId == me());
       }

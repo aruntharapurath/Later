@@ -2,6 +2,7 @@ import { detectSource } from './links'
 import { parseProfile, type Profile } from './friends'
 import type { GroupStats } from './groups'
 import { isCollection } from './boards'
+import { addDays, dayKey, startOfWeek } from './dates'
 import { BOARD_COLORS, type Board, type Item, type Tag } from './types'
 
 /** Also in firestore.rules. Counts the owner, everyone on the board, and invitations nobody has answered. */
@@ -16,6 +17,8 @@ export interface Together {
   linkIds: string[]
   /** The link used last, so whoever sent it can see it worked. */
   lastLink: string | null
+  /** When people joined, for the weekly streak. Missing for whoever made the board. */
+  joined: Record<string, Date | null>
   /** Names and characters of the members and the people invited. */
   people: Record<string, Profile>
 }
@@ -39,7 +42,7 @@ const tagList = (value: unknown): Tag[] =>
   Array.isArray(value) ? value.filter((t) => typeof t?.id === 'string' && typeof t?.name === 'string').map((t) => ({ id: t.id, name: t.name })) : []
 
 /** Other people write these too, so everything is checked. */
-export function parseTogether(id: string, d: Record<string, unknown>, createdAt: Date | null): TogetherBoard {
+export function parseTogether(id: string, d: Record<string, unknown>, date: (value: unknown) => Date | null): TogetherBoard {
   const people = d.people && typeof d.people === 'object' ? (d.people as Record<string, Record<string, unknown>>) : {}
   return {
     id,
@@ -50,13 +53,14 @@ export function parseTogether(id: string, d: Record<string, unknown>, createdAt:
     kind: d.kind === 'collection' ? 'collection' : 'todo',
     tags: tagList(d.tags),
     shareId: null,
-    createdAt,
+    createdAt: date(d.createdAt),
     together: {
       ownerId: String(d.ownerId ?? ''),
       memberIds: strings(d.memberIds),
       invitedIds: strings(d.invitedIds),
       linkIds: strings(d.linkIds),
       lastLink: typeof d.lastLink === 'string' ? d.lastLink : null,
+      joined: Object.fromEntries(Object.entries((d.joined ?? {}) as Record<string, unknown>).map(([uid, at]) => [uid, date(at)])),
       people: Object.fromEntries(Object.entries(people).map(([uid, p]) => [uid, parseProfile(p)])),
     },
   }
@@ -97,6 +101,8 @@ export function parseTogetherItem(
     createdAt: date(d.createdAt),
     updatedAt: date(d.updatedAt),
     addedBy: typeof d.addedBy === 'string' ? d.addedBy : undefined,
+    doneBy: Object.fromEntries(Object.entries(doneBy).map(([who, at]) => [who, date(at)])),
+    everyone: strings(d.everyone),
   }
 }
 
@@ -112,4 +118,54 @@ export function togetherStats(boards: TogetherBoard[], counts: Record<string, Co
   const total = sum(lists, 'total')
   const done = sum(lists, 'done')
   return { boards, todo: Math.max(0, total - done), done, total, links: sum(boards, 'total'), tracksDone: lists.length > 0 }
+}
+
+/* Done together. */
+
+/** Members who finished a link, the first one first. */
+export const finishersOf = (item: Item, t: Together): string[] =>
+  t.memberIds.filter((uid) => t.people[uid] && uid in (item.doneBy ?? {})).sort((a, b) => (item.doneBy![a]?.getTime() ?? 0) - (item.doneBy![b]?.getTime() ?? 0))
+
+/** Every member there is now has finished it. */
+export const allFinished = (item: Item, t: Together): boolean => t.memberIds.length > 1 && t.memberIds.every((uid) => uid in (item.doneBy ?? {}))
+
+/** Everyone who was on the board at the time had finished it, and none of them took it back. */
+export const wasFinished = (item: Item): boolean => (item.everyone?.length ?? 0) > 1 && item.everyone!.every((uid) => uid in (item.doneBy ?? {}))
+
+/** "Alex", "Alex and you" or "Alex and 3 others". */
+export function namesOf(t: Together, uids: string[], me: string | undefined): string {
+  const [first, second] = uids.map((uid) => nameOn(t, uid, me))
+  return uids.length > 2 ? `${first} and ${uids.length - 1} others` : [first, second].filter(Boolean).join(' and ')
+}
+
+export interface Streak {
+  /** Weeks in a row, with this one once it counts. */
+  weeks: number
+  /** Who finished a link this week. */
+  thisWeek: string[]
+  /** How many more people this week needs. 0 when it counts. */
+  needed: number
+}
+
+export function streakOf(items: Item[], t: Together, now = new Date()): Streak {
+  const byWeek = new Map<string, Set<string>>()
+  for (const item of items)
+    for (const [uid, at] of Object.entries(item.doneBy ?? {})) {
+      if (!at) continue
+      const week = dayKey(startOfWeek(at))
+      byWeek.set(week, (byWeek.get(week) ?? new Set()).add(uid))
+    }
+  const neededIn = (week: Date): number => {
+    const did = byWeek.get(dayKey(week)) ?? new Set<string>()
+    // Half of whoever was there when the week began, or joined in since. People who have left still count for the weeks they helped with.
+    const there = new Set([...did, ...t.memberIds.filter((uid) => !t.joined[uid] || t.joined[uid] <= week)])
+    return Math.max(0, Math.max(2, Math.ceil(there.size / 2)) - did.size)
+  }
+  const current = startOfWeek(now)
+  const needed = neededIn(current)
+  let weeks = needed ? 0 : 1
+  // Ends at the first week without enough ticks: a week nobody finished anything in always needs two.
+  for (let week = addDays(current, -7); neededIn(week) === 0; week = addDays(week, -7)) weeks++
+  const did = byWeek.get(dayKey(current)) ?? new Set()
+  return { weeks, thisWeek: t.memberIds.filter((uid) => did.has(uid)), needed }
 }

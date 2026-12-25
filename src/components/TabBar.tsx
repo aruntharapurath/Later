@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { EASE, still } from '../lib/motion'
-import { IconCalendar, IconHome, IconPlus, IconSettings } from './Icons'
+import { IconCalendar, IconFriend, IconHome, IconPlus, IconSettings } from './Icons'
 
 interface Places {
   active: number
@@ -16,7 +16,8 @@ export default function TabBar() {
     { to: '/', label: 'Home', Icon: IconHome, active: pathname === '/' || !!boardId || pathname === '/together' || pathname.startsWith('/group/') },
     { to: '/calendar', label: 'Calendar', Icon: IconCalendar, active: pathname.startsWith('/calendar') },
     { to: boardId ? `/save?board=${boardId}` : '/save', label: 'Add link', Icon: IconPlus, active: pathname.startsWith('/save') },
-    { to: '/settings', label: 'Settings', Icon: IconSettings, active: pathname.startsWith('/settings') || pathname === '/friends' },
+    { to: '/friends', label: 'Friends', Icon: IconFriend, active: pathname.startsWith('/friends') },
+    { to: '/settings', label: 'Settings', Icon: IconSettings, active: pathname.startsWith('/settings') },
   ]
   const active = tabs.findIndex((t) => t.active)
 

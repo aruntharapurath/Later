@@ -4,7 +4,7 @@ import { useTogether } from '../data/together'
 import { togetherStats } from '../lib/together'
 import { OTHER_ID, groupOf, groupRows } from '../lib/groups'
 import GroupBadge from './GroupIcon'
-import { IconCalendar, IconHome, IconPeople, IconPlus, IconSettings } from './Icons'
+import { IconCalendar, IconFriend, IconHome, IconPeople, IconPlus, IconSettings } from './Icons'
 
 /** Desktop only (see the 1024px rules in styles.css): replaces the floating tab bar and lists the groups. */
 export default function SideMenu() {
@@ -26,7 +26,8 @@ export default function SideMenu() {
     { to: '/', label: 'Home', Icon: IconHome, active: pathname === '/' || (!!groupId && !inGroup) || (inTogether && !shared.boards.length) },
     { to: '/calendar', label: 'Calendar', Icon: IconCalendar, active: pathname.startsWith('/calendar') },
     { to: (board?.id ?? sharedId) ? `/save?board=${board?.id ?? sharedId}` : '/save', label: 'Add link', Icon: IconPlus, active: pathname.startsWith('/save') },
-    { to: '/settings', label: 'Settings', Icon: IconSettings, active: pathname.startsWith('/settings') || pathname === '/friends' },
+    { to: '/friends', label: 'Friends', Icon: IconFriend, active: pathname.startsWith('/friends') },
+    { to: '/settings', label: 'Settings', Icon: IconSettings, active: pathname.startsWith('/settings') },
   ]
   const look = (active: boolean) => (active ? 'side-link side-link-active' : 'side-link')
 

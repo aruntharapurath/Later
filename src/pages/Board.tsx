@@ -3,6 +3,7 @@ import { Link, useMatch, useNavigate, useParams, useSearchParams } from 'react-r
 import BoardFormSheet from '../components/BoardFormSheet'
 import DeleteBoardSheet from '../components/DeleteBoardSheet'
 import Faces from '../components/Faces'
+import { Cheers, StreakCard } from '../components/DoneTogether'
 import EmptyState from '../components/EmptyState'
 import { IconBack, IconCheck, IconDown, IconMore, IconPeople, IconPlus, IconSort } from '../components/Icons'
 import ChipMenu from '../components/ChipMenu'
@@ -269,6 +270,13 @@ export default function BoardPage() {
       {/* One bulb for each link, or ten where that would be too few or too many. */}
       {isChristmas() && !collection && boardItems.length > 0 && (
         <Track pct={(doneCount / boardItems.length) * 100} bulbs={boardItems.length >= 4 && boardItems.length <= 12 ? boardItems.length : 10} className="lights-big" />
+      )}
+
+      {shared && !collection && shared.together.memberIds.length > 1 && boardItems.length > 0 && (
+        <>
+          <Cheers board={shared} items={boardItems} />
+          <StreakCard items={boardItems} together={shared.together} />
+        </>
       )}
 
       {!collection && (

@@ -4,6 +4,7 @@ import { useStore } from '../data/store'
 import { isCollection, linkCount } from '../lib/boards'
 import { onTicked, type Ticked } from '../lib/finish'
 import { OTHER, groupOf } from '../lib/groups'
+import { allFinished } from '../lib/together'
 
 // Artwork for the Christmas theme. Loaded only while it is on (see Festive.tsx).
 
@@ -119,7 +120,9 @@ export function Finish() {
   const item = ticked ? items.find((i) => i.id === ticked.id) : undefined
   const board = item && boards.find((b) => b.id === item.boardId)
   const own = board && !isCollection(board) ? items.filter((i) => i.boardId === board.id) : []
-  const finished = !!item?.done && own.length > 0 && own.every((i) => i.done)
+  // One celebration at a time: a link everyone on a board together finished has its own.
+  const together = !!item && !!board?.together && allFinished(item, board.together)
+  const finished = !!item?.done && !together && own.length > 0 && own.every((i) => i.done)
 
   // Not the last one: forget it, or the board being finished later on another device would show this.
   useEffect(() => {

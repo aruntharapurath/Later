@@ -19,11 +19,12 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore'
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { db } from '../firebase'
 import { startOfWeek } from '../lib/dates'
 import type { Friend, Profile } from '../lib/friends'
-import { countsOf, parseTogether, parseTogetherItem, type Counts, type Opened, type TogetherBoard } from '../lib/together'
+import { isCollection } from '../lib/boards'
+import { allFinished, countsOf, parseTogether, parseTogetherItem, type Counts, type Opened, type TogetherBoard, wasFinished } from '../lib/together'
 import type { BoardKind, Item, Tag } from '../lib/types'
 import { StoreContext, useStore, type NewItem, type Store } from './store'
 
@@ -71,7 +72,7 @@ export function TogetherProvider({ children }: { children: ReactNode }) {
         (snap) => {
           // Nothing on this device yet isn't the same as having no boards.
           if (snap.empty && snap.metadata.fromCache && navigator.onLine) return
-          const list = snap.docs.map((d) => parseTogether(d.id, d.data(), toDate(d.data({ serverTimestamps: 'estimate' }).createdAt)))
+          const list = snap.docs.map((d) => parseTogether(d.id, d.data({ serverTimestamps: 'estimate' }), toDate))
           show(list.sort((a, b) => (a.createdAt?.getTime() ?? 0) - (b.createdAt?.getTime() ?? 0)))
         },
         (err) => {
@@ -122,6 +123,14 @@ export function useTogetherCounts(): void {
   }, [uid, key, setCounts])
 }
 
+interface Cheers {
+  /** Links on the open board whose “everyone finished” you have seen. Null until that is known. */
+  seen: Record<string, true> | null
+  markSeen: (itemIds: string[]) => void
+}
+const CheersContext = createContext<Cheers>({ seen: null, markSeen: () => {} })
+export const useCheers = (): Cheers => useContext(CheersContext)
+
 /**
  * Gives the pages inside it the same store as everywhere else. While a board together is open, that store
  * holds its links in place of your own, so the board page, link cards and tags need no second version.
@@ -133,25 +142,30 @@ export function StoreScope({ boardId, children }: { boardId?: string; children: 
   const { showToast } = base
   const board = boards.find((b) => b.id === boardId)
   const openId = board?.id
-  const [docs, setDocs] = useState<{ boardId: string; list: { id: string; data: Record<string, unknown> }[] } | null>(null)
+  const [docs, setDocs] = useState<{ boardId: string; list: { id: string; saved: boolean; data: Record<string, unknown> }[] } | null>(null)
   const [opened, setOpened] = useState<Record<string, Opened>>({})
+  const [seen, setSeen] = useState<Cheers['seen']>(null)
 
   useEffect(() => {
     setDocs(null)
     setOpened({})
+    setSeen(null)
     if (!openId || !uid) return
     const stops = [
       onSnapshot(
         itemsCol(openId),
-        (snap) => setDocs({ boardId: openId, list: snap.docs.map((d) => ({ id: d.id, data: d.data({ serverTimestamps: 'estimate' }) })) }),
+        (snap) => setDocs({ boardId: openId, list: snap.docs.map((d) => ({ id: d.id, saved: !d.metadata.hasPendingWrites, data: d.data({ serverTimestamps: 'estimate' }) })) }),
         // Refused once you are no longer on the board; the board itself disappears as well.
         console.warn,
       ),
       onSnapshot(
         openedRef(uid, openId),
+        { includeMetadataChanges: true },
         (snap) => {
           const links = (snap.data({ serverTimestamps: 'estimate' })?.links ?? {}) as Record<string, { at?: unknown; count?: unknown }>
           setOpened(Object.fromEntries(Object.entries(links).map(([id, o]) => [id, { at: toDate(o.at), count: Number(o.count ?? 1) }])))
+          // This device may not know yet what you saw on another one.
+          if (!snap.metadata.fromCache || !navigator.onLine) setSeen(snap.data()?.cheered ?? {})
         },
         console.warn,
       ),
@@ -172,6 +186,30 @@ export function StoreScope({ boardId, children }: { boardId?: string; children: 
   useEffect(() => {
     if (loaded && openId) setCounts(openId, () => countsOf(items, startOfWeek()))
   }, [loaded, openId, items, setCounts])
+
+  // Once every tick is saved, note who “everyone” was, so people who join later don't undo it. Whoever has the board open does this.
+  const noted = useRef(new Set<string>())
+  useEffect(() => {
+    if (!loaded || !board || isCollection(board)) return
+    const { memberIds } = board.together
+    const saved = new Set(docs.list.filter((d) => d.saved).map((d) => d.id))
+    for (const item of items) {
+      const key = [item.id, ...memberIds].join()
+      if (!saved.has(item.id) || noted.current.has(key) || wasFinished(item) || !allFinished(item, board.together)) continue
+      noted.current.add(key)
+      updateDoc(itemRef(board.id, item.id), { everyone: memberIds, updatedAt: serverTimestamp() }).catch(console.warn)
+    }
+  }, [loaded, docs, items, board])
+
+  const cheers = useMemo<Cheers>(
+    () => ({
+      seen,
+      markSeen: (ids) => {
+        if (openId && uid) setDoc(openedRef(uid, openId), { cheered: Object.fromEntries(ids.map((id) => [id, true])) }, { merge: true }).catch(console.warn)
+      },
+    }),
+    [seen, openId, uid],
+  )
 
   const store = useMemo<Store>(() => {
     const failed = (err: unknown) => {
@@ -240,7 +278,11 @@ export function StoreScope({ boardId, children }: { boardId?: string; children: 
     }
   }, [base, uid, boards, boardId, board, ready, loaded, items, opened, setCounts, showToast])
 
-  return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>
+  return (
+    <StoreContext.Provider value={store}>
+      <CheersContext.Provider value={cheers}>{children}</CheersContext.Provider>
+    </StoreContext.Provider>
+  )
 }
 
 const newLink = (uid: string, item: Omit<NewItem, 'boardId'>, createdAt: unknown) => ({
@@ -302,7 +344,12 @@ export const inviteFriend = (boardId: string, f: Friend): Promise<void> =>
   updateDoc(boardRef(boardId), { invitedIds: arrayUnion(f.uid), [`people.${f.uid}`]: { name: f.name, character: f.character } })
 
 export const joinBoard = (boardId: string, uid: string, me: Profile): Promise<void> =>
-  updateDoc(boardRef(boardId), { invitedIds: arrayRemove(uid), memberIds: arrayUnion(uid), [`people.${uid}`]: { name: me.name, character: me.character } })
+  updateDoc(boardRef(boardId), {
+    invitedIds: arrayRemove(uid),
+    memberIds: arrayUnion(uid),
+    [`people.${uid}`]: { name: me.name, character: me.character },
+    [`joined.${uid}`]: serverTimestamp(),
+  })
 
 /** Leaving, declining, or the owner removing someone. Their links stay. */
 export const removeFromBoard = (boardId: string, uid: string): Promise<void> =>

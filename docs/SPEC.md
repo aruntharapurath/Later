@@ -127,7 +127,7 @@ The full rules, with the checks on what a share may contain, are in `firestore.r
 
 ## Screens and behaviour
 
-Four main screens plus a small Settings screen, linked by a floating dark tab bar: Home, Calendar, + (add link) and Settings. The active tab is a light pill with icon and label; the others are plain icons. Cards fade into the ground colour behind the bar.
+Four main screens plus a small Settings screen, linked by a floating dark tab bar: Home, Calendar, + (add link), Friends and Settings. The active tab is a light pill with icon and label; the others are plain icons. Cards fade into the ground colour behind the bar.
 
 **Home** (`/`)
 
@@ -210,7 +210,7 @@ The same app runs in any desktop browser at `https://getlater.web.app`, signed i
 
 - **Under 700 px (phones):** one column, with the floating tab bar.
 - **700 px and up (tablets):** same screens and tab bar; groups, boards and links in two or more columns; sheets open in the middle of the screen.
-- **1024 px and up (desktop, most tablets held sideways):** a side menu replaces the tab bar: Home, Calendar, Add link, Settings, then the groups with their counts (not their boards). The calendar sits beside its links. From 1240 px, “Waiting for you” sits beside the groups and Settings has two columns.
+- **1024 px and up (desktop, most tablets held sideways):** a side menu replaces the tab bar: Home, Calendar, Add link, Friends, Settings, then the groups with their counts (not their boards). The calendar sits beside its links. From 1240 px, “Waiting for you” sits beside the groups and Settings has two columns.
 - Save, the weekly review and sign-in stay in one narrow column. With a mouse, each link shows a pencil on hover instead of long-press.
 - **Saving:** the + tab with a paste field. Nice-to-have: pressing Ctrl/Cmd+V on Home with a link on the clipboard opens `/save` with it filled in.
 - **Opening:** links open in a new tab (`target="_blank"`, `rel="noopener"`). The done prompt uses the same `visibilitychange` logic when I return to the Later tab.
@@ -380,7 +380,7 @@ Friends, not followers: both people agree, and nothing is public. Friends make b
 
 **Friends (Phase 12)**
 
-- Settings gets a Friends row. There is no Friends tab, and Home doesn’t change until Phase 13.
+- Friends is a page of its own in the tab bar and the side menu. (It started as a row in Settings.)
 - **Profile:** the first time I open Friends I type a name and pick one of 12 drawn characters. No photos: the free plan has nowhere to store them. The characters use the theme’s own colours. My Google name, photo and email are never shown to anyone.
 - Changing my name or character changes it for all my friends.
 - **Inviting:** “Invite a friend” makes a link that I send myself: `https://getlater.web.app/friend/<id>`, with a random 20-character id. **One link per friend:** the first person to accept uses it up, and it stops after 7 days. A link nobody has used yet can be cancelled. There is no search for people.
@@ -396,7 +396,7 @@ Friends, not followers: both people agree, and nothing is public. Friends make b
 - Friends can be invited from the list. Someone who isn’t a friend yet can be sent a board invitation link: accepting it makes us friends and joins the board in one step. Nobody joins without accepting.
 - Every member can add links, edit titles, notes and tags, and delete the links they added. The owner can also delete any link, rename or delete the board, and invite or remove people.
 - Each link shows who added it. Notes are visible to every member, and the form says so.
-- **Leaving:** their links stay and their ticks stop counting. The owner has to hand the board over or delete it before leaving.
+- **Leaving:** their links stay and their ticks no longer show. Weeks already in a streak keep them. The owner has to hand the board over or delete it before leaving.
 - **On Home** they are one “Together” row that opens like a group. It appears once I have a board together. Invitations show as a card on Home, with Join and Decline. The save screen lists them under “Together”. Their to-dos count in “Waiting for you” until I have done them.
 - **Ticks** are my own from the start: each person has their own To do and Done. Who finished what is shown from Phase 14.
 - **Removing a friend** doesn’t change boards we are both on, and the app says so. The owner can still remove them from a board.
@@ -407,8 +407,13 @@ Friends, not followers: both people agree, and nothing is public. Friends make b
 
 - Each person ticks for themselves. Nobody can tick for someone else.
 - A link shows the characters of those who finished it: “Sam finished this, your turn”. With more than three, it shows three and “+4”.
-- When everyone has finished a link, the last person sees a small celebration, and the others see it next time they open the board.
-- **Weekly streak:** a week (Monday to Sunday) counts when at least half the members, and never fewer than two, finish a link.
+- On my Done tab, a link says who else has finished it, or “Everyone finished”.
+- **Celebration:** when everyone has finished a link, the last person to tick sees “You all did it”, with Undo. The others see a small banner, once, the next time they open the board (or at once if it is open). What I have seen is kept in my own account.
+- “Everyone” is whoever was on the board at the time, so someone who joins later doesn’t undo it. They can still tick the link.
+- **Weekly streak:** a week (Monday to Sunday) counts when at least half the members, and never fewer than two, finish a link. Someone who joins counts towards the half from the Monday after.
+- A week in progress never shows as lost, and a missed week starts the count again without comment.
+- The streak is worked out from the ticks on the board’s links, so deleting a finished link, or unticking it, takes that tick out. Weeks follow each person’s own time zone.
+- Boards with only one person on them show none of this.
 - No points, ranking or leaderboard. What someone opened, and when, is never shown.
 - Collections have no ticks, so they have none of this.
 
@@ -425,11 +430,11 @@ Friends, not followers: both people agree, and nothing is public. Friends make b
 | `profiles/{uid}` | name, character | Me and my friends |
 | `friends/{uidA_uidB}` | both account ids, since | Those two |
 | `invites/{id}` | who sent it, name, character, expiry | Anyone with the link, signed in or not; nobody can list them, except I can list my own |
-| `together/{id}` | `type` (`board` or `group`), name, kind, tags, `ownerId`, `memberIds`, `invitedIds`, `linkIds` (invitation links not used yet), each person’s name and character | Members and people invited |
-| `together/{id}/items` | As for my own, plus `addedBy` and `doneBy` (account id → time) in place of `done` and `doneAt` | Members |
+| `together/{id}` | `type` (`board` or `group`), name, kind, tags, `ownerId`, `memberIds`, `invitedIds`, `linkIds` (invitation links not used yet), `joined` (account id → time), each person’s name and character | Members and people invited |
+| `together/{id}/items` | As for my own, plus `addedBy` and `doneBy` (account id → time) in place of `done` and `doneAt`, and `everyone` (who was on the board when all of them had finished it) | Members |
 
 - A board’s invitation link is an `invites/{id}` that also holds the board’s id and name.
-- Rules: `memberIds`, `invitedIds` and `linkIds` hold 10 at most between them; people can only add or remove themselves, except the owner; in `doneBy` each person can change only their own entry.
+- Rules: `memberIds`, `invitedIds` and `linkIds` hold 10 at most between them; people can only add or remove themselves, except the owner; in `doneBy` each person can change only their own entry; `everyone` can only be the current members, once all of them have ticked.
 - What I opened and when is kept in my own account (`users/{uid}/opened/{boardId}`), not in the shared data.
 
 **Limits**
@@ -473,7 +478,7 @@ Phases 1–6 are built. Added since, outside the phases: pin to top, a weekly re
    - Check: a second account accepts the link and both see each other; the link doesn’t work a second time; no email or Google photo shows anywhere.
 13. **Boards together.** (Built.) Invitations, adding links together, and leaving. The 10-person limit is tested against the security rules.
    - Check: both accounts add a link and each sees the other’s; an 11th person is refused; someone not invited can’t open the board; my other boards stay private.
-14. **Done together.** Ticks for each person, the celebration and the weekly streak.
+14. **Done together.** (Built.) Ticks for each person, the celebration and the weekly streak.
    - Check: one account ticks a link and the other sees who finished it, with its own tick still open; when both have ticked, both get the celebration.
 15. **Groups together.** The same for a group and all its boards.
    - Check: a board added to the group later appears for everyone in it.

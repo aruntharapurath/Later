@@ -166,6 +166,7 @@ export function acceptInvite(uid: string, inviteId: string, me: Profile, already
         linkIds: arrayRemove(inviteId),
         lastLink: inviteId,
         [`people.${uid}`]: { name: me.name, character: me.character },
+        [`joined.${uid}`]: serverTimestamp(),
       })
     tx.delete(ref)
     return true

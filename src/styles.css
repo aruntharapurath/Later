@@ -424,8 +424,6 @@ a { color: inherit; text-decoration: none; }
 .shared-cta .form-error { border-radius: 16px; padding: 12px 16px; }
 
 /* Friends */
-.settings-link { flex-direction: row; align-items: center; justify-content: space-between; }
-.settings-link > span { display: flex; flex-direction: column; gap: 4px; }
 .character { --char-pop: var(--lime); --char-paper: var(--knob); background: var(--knob); color: var(--ink); border-radius: 50%; flex: none; display: block; box-shadow: 0 0 0 1px var(--line); }
 .characters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 8px; justify-items: center; padding: 6px 0; }
 .character-choice { border-radius: 50%; padding: 4px; }
@@ -457,6 +455,51 @@ a { color: inherit; text-decoration: none; }
 .board-invitation-actions { display: flex; gap: 8px; margin-top: 14px; }
 .people-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .friend-link-icon { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+/* Done together */
+.item-finished { display: flex; align-items: center; gap: 8px; margin-top: 2px; font-size: 13px; font-weight: 600; line-height: 1.3; }
+.item-finished .faces, .streak .faces, .cheer-banner .faces { flex: none; }
+.item-finished .faces .character, .streak .faces .character { box-shadow: 0 0 0 2px var(--card); }
+.item-finished .faces .character + .character, .streak .faces .character + .character, .cheer-banner .faces .character + .character { margin-left: -4px; }
+.item-finished .chip-lime { align-self: center; }
+.streak, .cheer-banner { display: flex; align-items: center; gap: 12px; border-radius: 22px; padding: 12px 16px; }
+.streak-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.streak-count {
+  flex: none; min-width: 44px; height: 44px; padding: 0 12px; border-radius: 16px; font-size: 24px;
+  display: inline-flex; align-items: center; justify-content: center; background: var(--lime); color: var(--on-lime);
+}
+.cheer-banner { background: var(--lime); color: var(--on-lime); padding-right: 6px; }
+.cheer-banner .faces .character { box-shadow: 0 0 0 2px var(--lime); }
+.cheer-titles { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.cheer-close { width: 44px; height: 44px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; }
+.cheer-banner :focus-visible { outline-color: var(--on-lime); }
+.cheer {
+  width: min(400px, calc(100% - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 20px 24px 14px;
+  border: 0; border-radius: 32px; overflow: hidden auto; text-align: center;
+}
+.cheer[open] { display: flex; flex-direction: column; align-items: center; gap: 12px; animation: cheer-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.cheer::backdrop { background: rgba(0, 0, 0, 0.55); }
+.cheer h2 { font-size: 34px; font-weight: 700; letter-spacing: -0.04em; line-height: 1.05; }
+.cheer p { font-size: 16px; overflow-wrap: anywhere; }
+.cheer .btn { color: #fff; }
+.cheer .cheer-ok { margin-top: 8px; background: var(--lime); color: var(--on-lime); }
+.cheer :focus-visible { outline-color: #fff; }
+.cheer-art { position: relative; width: 100%; height: 190px; flex: none; display: flex; align-items: center; justify-content: center; }
+.cheer-art .faces { position: relative; z-index: 1; }
+.cheer-art .faces .character { box-shadow: none; animation: cheer-pop 0.5s 0.12s cubic-bezier(0.3, 1.6, 0.5, 1) backwards; }
+.cheer-art .faces .character + .character { margin-left: -12px; }
+.cheer-art .faces .character:nth-child(2) { animation-delay: 0.2s; }
+.cheer-art .faces .character:nth-child(3) { animation-delay: 0.28s; }
+.cheer-art .faces .character:nth-child(4) { animation-delay: 0.36s; }
+.cheer-art .faces-more { font-size: 18px; margin-left: 10px; }
+.cheer-piece {
+  position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px; border-radius: 50%; background: var(--lime);
+  transform: translate(var(--x), var(--y)) rotate(var(--r)); animation: cheer-burst 0.8s cubic-bezier(0.1, 0.8, 0.3, 1) backwards;
+}
+.cheer-piece:nth-child(3n) { background: #fff; width: 7px; height: 7px; }
+.cheer-piece:nth-child(3n + 1) { border-radius: 2px; width: 7px; height: 11px; }
+@keyframes cheer-in { from { opacity: 0; transform: scale(0.92); } }
+@keyframes cheer-pop { from { opacity: 0; transform: scale(0.3); } }
+@keyframes cheer-burst { from { opacity: 0; transform: translate(0, 0) rotate(0); } }
 button.friend-waiting { width: 100%; }
 button.friend-waiting .friend-text { display: flex; flex-direction: column; justify-content: center; gap: 4px; }
 .friend-row > .friend-text { display: flex; flex-direction: column; gap: 2px; }
@@ -484,6 +527,17 @@ button.friend-waiting .friend-text { display: flex; flex-direction: column; just
 }
 .tab { position: relative; flex: none; }
 .tab-active { width: auto; white-space: nowrap; padding: 0 18px 0 14px; color: var(--ink); font-size: 14px; font-weight: 600; }
+/* Five tabs have to fit on narrow phones. */
+@media (max-width: 400px) {
+  .tabbar { gap: 3px; }
+  .tab { width: 48px; }
+  .tab-active { width: auto; padding: 0 15px 0 12px; }
+}
+@media (max-width: 350px) {
+  .tabbar { gap: 0; }
+  .tab { width: 44px; }
+  .tab-active { width: auto; gap: 6px; }
+}
 /* Its own element, so it can glide between tabs. Behind every icon, in front of the bar. */
 .tab-pill { position: absolute; z-index: -1; top: 0; bottom: 0; left: 0; width: 100%; border-radius: 26px; background: var(--card); }
 
