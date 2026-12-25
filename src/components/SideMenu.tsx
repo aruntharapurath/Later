@@ -1,14 +1,21 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useStore } from '../data/store'
+import { useTogether } from '../data/together'
+import { togetherStats } from '../lib/together'
 import { OTHER_ID, groupOf, groupRows } from '../lib/groups'
 import GroupBadge from './GroupIcon'
-import { IconCalendar, IconHome, IconPlus, IconSettings } from './Icons'
+import { IconCalendar, IconHome, IconPeople, IconPlus, IconSettings } from './Icons'
 
 /** Desktop only (see the 1024px rules in styles.css): replaces the floating tab bar and lists the groups. */
 export default function SideMenu() {
   const { pathname } = useLocation()
   const { boards, groups, items } = useStore()
   const rows = groupRows(boards, groups, items)
+  const together = useTogether()
+  const shared = togetherStats(together.boards, together.counts)
+  const sharedCount = shared.tracksDone ? shared.todo : shared.links
+  const inTogether = pathname.startsWith('/together')
+  const sharedId = pathname.match(/^\/together\/([^/]+)/)?.[1]
 
   const boardId = pathname.match(/^\/board\/([^/]+)/)?.[1]
   const board = boards.find((b) => b.id === boardId)
@@ -16,9 +23,9 @@ export default function SideMenu() {
   const inGroup = rows.some((r) => r.group.id === groupId)
 
   const pages = [
-    { to: '/', label: 'Home', Icon: IconHome, active: pathname === '/' || (!!groupId && !inGroup) },
+    { to: '/', label: 'Home', Icon: IconHome, active: pathname === '/' || (!!groupId && !inGroup) || (inTogether && !shared.boards.length) },
     { to: '/calendar', label: 'Calendar', Icon: IconCalendar, active: pathname.startsWith('/calendar') },
-    { to: board ? `/save?board=${board.id}` : '/save', label: 'Add link', Icon: IconPlus, active: pathname.startsWith('/save') },
+    { to: (board?.id ?? sharedId) ? `/save?board=${board?.id ?? sharedId}` : '/save', label: 'Add link', Icon: IconPlus, active: pathname.startsWith('/save') },
     { to: '/settings', label: 'Settings', Icon: IconSettings, active: pathname.startsWith('/settings') || pathname === '/friends' },
   ]
   const look = (active: boolean) => (active ? 'side-link side-link-active' : 'side-link')
@@ -31,7 +38,7 @@ export default function SideMenu() {
           {label}
         </Link>
       ))}
-      {rows.length > 0 && <p className="side-head">Groups</p>}
+      {(rows.length > 0 || shared.boards.length > 0) && <p className="side-head">Groups</p>}
       {rows.map(({ group, stats }) => {
         const active = group.id === groupId
         const count = stats.tracksDone ? stats.todo : stats.links
@@ -49,6 +56,20 @@ export default function SideMenu() {
           </Link>
         )
       })}
+      {shared.boards.length > 0 && (
+        <Link
+          to="/together"
+          className={`${look(inTogether)} side-group`}
+          aria-current={inTogether ? 'page' : undefined}
+          aria-label={`Together: ${sharedCount} ${shared.tracksDone ? 'to do' : sharedCount === 1 ? 'link' : 'links'}`}
+        >
+          <span className="side-people">
+            <IconPeople size={18} />
+          </span>
+          <span className="side-name">Together</span>
+          <span className="side-count">{sharedCount}</span>
+        </Link>
+      )}
     </nav>
   )
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { GroupStats } from '../lib/groups'
 import type { Group } from '../lib/types'
 import GroupBadge from './GroupIcon'
@@ -10,18 +11,23 @@ interface Props {
   stats: GroupStats
   /** A link saved a moment ago is still on its way in, so it isn't counted yet. */
   landing?: boolean
+  /** For the row that isn't a group: boards made with friends. */
+  to?: string
+  badge?: ReactNode
+  /** The count isn't known yet. */
+  pending?: boolean
 }
 
 /** One group as a card on Home: icon, name, its boards, progress and to-do count. */
-export default function GroupRow({ group, stats, landing = false }: Props) {
+export default function GroupRow({ group, stats, landing = false, to = `/group/${group.id}`, badge, pending = false }: Props) {
   const pct = stats.total ? (stats.done / stats.total) * 100 : 0
   const count = stats.tracksDone ? stats.todo : stats.links
   const countLabel = stats.tracksDone ? 'to do' : count === 1 ? 'link' : 'links'
   const names = stats.boards.map((b) => b.name).join(' · ')
   return (
-    <PageLink kind="open" to={`/group/${group.id}`} className="group-row raise" aria-label={`${group.name}: ${count} ${countLabel}, ${stats.boards.length} boards`}>
+    <PageLink kind="open" to={to} className="group-row raise" aria-label={`${group.name}: ${count} ${countLabel}, ${stats.boards.length} boards`}>
       <span className="group-row-icon knob">
-        <GroupBadge group={group} size={38} />
+        {badge ?? <GroupBadge group={group} size={38} />}
       </span>
       <span className="group-row-body">
         <span className="group-row-name">{group.name}</span>
@@ -41,7 +47,7 @@ export default function GroupRow({ group, stats, landing = false }: Props) {
         </span>
       </span>
       <span className="group-row-count">
-        <span className="num">{landing ? Math.max(0, count - 1) : count}</span>
+        <span className="num">{pending ? '–' : landing ? Math.max(0, count - 1) : count}</span>
         <span className="muted small">{countLabel}</span>
       </span>
       <span className="group-row-go" aria-hidden="true">

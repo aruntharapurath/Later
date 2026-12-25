@@ -6,6 +6,7 @@ import LaterMark from '../components/LaterMark'
 import ProfileForm from '../components/ProfileForm'
 import { acceptInvite, loadInvite, saveProfile, useFriends } from '../data/friends'
 import { useStore } from '../data/store'
+import { joinBoard, useTogether } from '../data/together'
 import { useSignIn } from '../data/useSignIn'
 import type { OpenedInvite } from '../lib/friends'
 
@@ -56,13 +57,18 @@ export default function InvitationPage({ id }: { id: string }) {
   }, [id])
   useEffect(load, [load])
 
-  const known = !!uid && profile !== undefined && friends !== undefined
+  const together = useTogether()
+  const known = !!uid && profile !== undefined && friends !== undefined && together.ready
   const mine = !!uid && invite?.ownerId === uid
   const already = friends?.find((f) => f.uid === invite?.ownerId)
-  const open = state === 'ready' && !!invite && !invite.expired && !mine && !already
+  const board = invite?.board
+  const onBoard = !!board && together.boards.some((b) => b.id === board.id)
+  // A link to a board still has a use for someone who is already a friend.
+  const nothingToDo = board ? onBoard : !!already
+  const open = state === 'ready' && !!invite && !invite.expired && !mine && !nothingToDo
 
   const accept = async () => {
-    if (!uid || !invite) return
+    if (!uid || !invite || !profile) return
     if (!navigator.onLine) {
       setAccepting(false)
       return setError('You’re offline. Connect and try again.')
@@ -70,9 +76,13 @@ export default function InvitationPage({ id }: { id: string }) {
     setBusy(true)
     setError(null)
     try {
-      if (await acceptInvite(uid, id)) {
-        navigate('/friends', { replace: true })
-        showToast(`You and ${invite.name} are friends now`)
+      if (board && together.invitations.some((b) => b.id === board.id)) {
+        // Invited by name as well: that place is already theirs, and the link stays free.
+        await joinBoard(board.id, uid, profile)
+        navigate(`/together/${board.id}`, { replace: true })
+      } else if (await acceptInvite(uid, id, profile, !!already)) {
+        navigate(board ? `/together/${board.id}` : '/friends', { replace: true })
+        showToast(board ? `You joined ${board.name}` : `You and ${invite.name} are friends now`)
       } else setState('gone')
     } catch (err) {
       console.error(err)
@@ -147,7 +157,16 @@ export default function InvitationPage({ id }: { id: string }) {
         {toFriends}
       </EmptyState>,
     )
-  if (already)
+  if (onBoard)
+    return page(
+      <EmptyState title={`You’re already on ${board.name}`}>
+        The link still works for someone else.
+        <Link to={`/together/${board.id}`} className="btn knob">
+          Open the board
+        </Link>
+      </EmptyState>,
+    )
+  if (already && !board)
     return page(
       <EmptyState title={`You and ${invite.name} are already friends`}>
         The link still works for someone else.
@@ -161,8 +180,8 @@ export default function InvitationPage({ id }: { id: string }) {
     return page(
       <>
         <h1 className="screen-title">Your profile</h1>
-        <p className="muted">This is all {invite.name} sees. Never your email or Google photo.</p>
-        <ProfileForm saveLabel={`Save and accept`} onSave={(p) => saveProfile(uid, p, [])} />
+        <p className="muted">This is all {board ? 'others see' : `${invite.name} sees`}. Never your email or Google photo.</p>
+        <ProfileForm saveLabel={board ? 'Save and join' : 'Save and accept'} onSave={(p) => saveProfile(uid, p, [], [])} />
       </>,
     )
 
@@ -170,11 +189,13 @@ export default function InvitationPage({ id }: { id: string }) {
   return page(
     <div className="invitation">
       <Character who={invite.character} size={136} />
-      <h1 className="invitation-title">{invite.name} wants to be friends</h1>
-      <p className="muted">Later keeps the reels, videos and links you want to come back to. Friends see only your name and character.</p>
+      <h1 className="invitation-title">{board ? `${invite.name} invited you to ${board.name}` : `${invite.name} wants to be friends`}</h1>
+      <p className="muted">Later keeps the reels, videos and links you want to come back to.{' '}
+        {board ? `Join to add links to this board together${already ? '' : ` and become friends with ${invite.name}`}. Others on it see your name and character.` : 'Friends see only your name and character.'}
+      </p>
       {(error || (message && !uid) || failed) && <p className="form-error">{error ?? (failed ? 'Could not load your account. Please try again later.' : message)}</p>}
       <button type="button" className="btn btn-big ink" disabled={working} onClick={tapAccept}>
-        {working ? 'One moment…' : uid ? 'Accept' : 'Accept with Google'}
+        {working ? 'One moment…' : `${board ? 'Join' : 'Accept'}${uid ? '' : ' with Google'}`}
       </button>
       <Link to="/" className="btn" onClick={() => rememberTap(null)}>
         Not now

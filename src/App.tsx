@@ -5,6 +5,7 @@ import SideMenu from './components/SideMenu'
 import TabBar from './components/TabBar'
 import Toast from './components/Toast'
 import { useStore } from './data/store'
+import { StoreScope } from './data/together'
 import { usePalette } from './lib/theme'
 import BoardPage from './pages/Board'
 import CalendarPage from './pages/Calendar'
@@ -17,6 +18,7 @@ import Review from './pages/Review'
 import Settings from './pages/Settings'
 import SharedPage from './pages/Shared'
 import SignIn from './pages/SignIn'
+import TogetherPage from './pages/Together'
 
 export default function App() {
   const { status } = useStore()
@@ -24,6 +26,7 @@ export default function App() {
   usePalette()
   const shared = useMatch('/shared/:id')
   const invitation = useMatch('/friend/:id')
+  const together = useMatch('/together/:id')
 
   // These two work for anyone with the link, signed in or not.
   if (shared) {
@@ -61,23 +64,27 @@ export default function App() {
   return (
     <div className="app app-main">
       <SideMenu />
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/group/:id" element={<GroupPage />} />
-        <Route path="/board/:id" element={<BoardPage />} />
-        <Route path="/calendar" element={<CalendarPage />} />
-        <Route path="/save" element={<Save />} />
-        <Route path="/settings" element={<Settings />} />
-        <Route path="/friends" element={<FriendsPage />} />
-        <Route path="/review" element={<Review />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-      <div className="bottom-stack">
-        <Toast />
-        <DonePrompt />
-      </div>
-      <TabBar />
-      <Festive show="finish" />
+      <StoreScope boardId={together?.params.id}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/group/:id" element={<GroupPage />} />
+          <Route path="/board/:id" element={<BoardPage />} />
+          <Route path="/together" element={<TogetherPage />} />
+          <Route path="/together/:id" element={<BoardPage key={together?.params.id} />} />
+          <Route path="/calendar" element={<CalendarPage />} />
+          <Route path="/save" element={<Save />} />
+          <Route path="/settings" element={<Settings />} />
+          <Route path="/friends" element={<FriendsPage />} />
+          <Route path="/review" element={<Review />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+        <div className="bottom-stack">
+          <Toast />
+          <DonePrompt />
+        </div>
+        <TabBar />
+        <Festive show="finish" />
+      </StoreScope>
     </div>
   )
 }

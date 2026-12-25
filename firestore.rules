@@ -51,6 +51,9 @@ service cloud.firestore {
     function profilePath(uid) {
       return /databases/$(database)/documents/profiles/$(uid);
     }
+    function togetherPath(id) {
+      return /databases/$(database)/documents/together/$(id);
+    }
     function friendsPath(a, b) {
       return /databases/$(database)/documents/friends/$(pair(a, b));
     }
@@ -66,16 +69,28 @@ service cloud.firestore {
         && request.resource.data.character in ['fox', 'cat', 'bear', 'rabbit', 'owl', 'frog', 'penguin', 'ghost', 'cactus', 'mushroom', 'robot', 'whale'];
     }
 
-    // An invitation link. It shows its owner's name and character, works for 7 days, and is deleted by whoever accepts it.
+    // An invitation link, to be friends or also to join a board. It shows its owner's name and character (and the
+    // board's name), works for 7 days, and is deleted by whoever accepts it.
     match /invites/{inviteId} {
       function looksLikeOwner() {
         let profile = getAfter(profilePath(request.auth.uid)).data;
         return request.resource.data.name == profile.name && request.resource.data.character == profile.character;
       }
+      // The board has to count this link as one of its places.
+      function boardAgrees() {
+        let invite = request.resource.data;
+        let board = getAfter(togetherPath(invite.boardId)).data;
+        return board.ownerId == request.auth.uid && inviteId in board.linkIds && board.name == invite.boardName;
+      }
+      function joinedWithIt() {
+        let board = getAfter(togetherPath(resource.data.boardId)).data;
+        return request.auth.uid in board.memberIds && board.lastLink == inviteId;
+      }
       allow get: if true;
       allow list: if signedIn() && resource.data.ownerId == request.auth.uid;
       allow create: if signedIn() && inviteId.size() >= 20
-        && request.resource.data.keys().hasOnly(['ownerId', 'name', 'character', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['ownerId', 'name', 'character', 'createdAt', 'boardId', 'boardName'])
+        && (!request.resource.data.keys().hasAny(['boardId', 'boardName']) || boardAgrees())
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.createdAt == request.time
         && looksLikeOwner();
@@ -83,7 +98,8 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'character'])
         && looksLikeOwner();
       allow delete: if signedIn() && (resource.data.ownerId == request.auth.uid
-        || getAfter(friendsPath(request.auth.uid, resource.data.ownerId)).data.inviteId == inviteId);
+        || getAfter(friendsPath(request.auth.uid, resource.data.ownerId)).data.inviteId == inviteId
+        || joinedWithIt());
     }
 
     // Two people who are friends. Made only by accepting an invitation, which it uses up. Either one can end it.
@@ -105,6 +121,146 @@ service cloud.firestore {
         && accepting(request.resource.data);
       allow update: if false;
       allow delete: if signedIn() && request.auth.uid in resource.data.members;
+    }
+
+    // Boards made together. Ten places at most: members, friends who were invited, and links nobody has used yet.
+    // Nobody is added without accepting, and only these exact changes are possible.
+    match /together/{boardId} {
+      function me() {
+        return request.auth.uid;
+      }
+      function was() {
+        return resource.data;
+      }
+      function next() {
+        return request.resource.data;
+      }
+      function changesOnly(fields) {
+        return next().diff(was()).affectedKeys().hasOnly(fields);
+      }
+      function changesOnlyPerson(uid) {
+        return next().people.diff(was().people).affectedKeys().hasOnly([uid]);
+      }
+      // Names on the board are always the person's own.
+      function asInProfile(uid) {
+        return next().people[uid] == getAfter(profilePath(uid)).data;
+      }
+      function valid() {
+        let b = next();
+        return b.keys().hasOnly(['type', 'name', 'kind', 'tags', 'ownerId', 'memberIds', 'invitedIds', 'linkIds', 'lastLink', 'people', 'createdAt'])
+          && b.type == 'board'
+          && b.name is string && b.name.size() > 0 && b.name.size() <= 40
+          && b.kind in ['todo', 'collection']
+          && b.tags is list && b.tags.size() <= 200
+          && b.memberIds is list && b.invitedIds is list && b.linkIds is list
+          && b.memberIds.size() + b.invitedIds.size() + b.linkIds.size() <= 10
+          && b.ownerId in b.memberIds
+          && b.people.keys().hasOnly(b.memberIds.concat(b.invitedIds))
+          && b.people.size() == b.memberIds.size() + b.invitedIds.size();
+      }
+
+      function ownerEdits() {
+        return changesOnly(['name', 'kind']);
+      }
+      function ownerInvites() {
+        let friend = next().invitedIds[next().invitedIds.size() - 1];
+        return changesOnly(['invitedIds', 'people'])
+          && next().invitedIds == was().invitedIds.concat([friend])
+          && !(friend in was().people) && changesOnlyPerson(friend) && asInProfile(friend)
+          && exists(friendsPath(me(), friend));
+      }
+      function ownerAddsLink() {
+        let link = next().linkIds[next().linkIds.size() - 1];
+        return changesOnly(['linkIds'])
+          && next().linkIds == was().linkIds.concat([link])
+          && getAfter(/databases/$(database)/documents/invites/$(link)).data.boardId == boardId;
+      }
+      // Removing people, and cancelling invitations or links.
+      function ownerRemoves() {
+        let people = next().people.diff(was().people);
+        return changesOnly(['memberIds', 'invitedIds', 'linkIds', 'people'])
+          && was().memberIds.hasAll(next().memberIds)
+          && was().invitedIds.hasAll(next().invitedIds)
+          && was().linkIds.hasAll(next().linkIds)
+          && people.addedKeys().size() == 0 && people.changedKeys().size() == 0;
+      }
+      function ownerHandsOver() {
+        return changesOnly(['ownerId', 'linkIds']) && next().linkIds == [];
+      }
+      function changesOwnName() {
+        return changesOnly(['people']) && changesOnlyPerson(me()) && asInProfile(me());
+      }
+      function joinsWhenInvited() {
+        return changesOnly(['memberIds', 'invitedIds', 'people'])
+          && me() in was().invitedIds
+          && next().invitedIds == was().invitedIds.removeAll([me()])
+          && next().memberIds == was().memberIds.concat([me()])
+          && changesOnlyPerson(me()) && asInProfile(me());
+      }
+      function joinsWithLink() {
+        let link = next().lastLink;
+        let invite = get(/databases/$(database)/documents/invites/$(link)).data;
+        return changesOnly(['memberIds', 'linkIds', 'lastLink', 'people'])
+          && !(me() in was().people)
+          && link in was().linkIds
+          && invite.boardId == boardId && invite.ownerId == was().ownerId
+          && request.time < invite.createdAt + duration.value(7, 'd')
+          && !existsAfter(/databases/$(database)/documents/invites/$(link))
+          && existsAfter(friendsPath(me(), was().ownerId))
+          && next().linkIds == was().linkIds.removeAll([link])
+          && next().memberIds == was().memberIds.concat([me()])
+          && changesOnlyPerson(me()) && asInProfile(me());
+      }
+      function leavesOrDeclines() {
+        return changesOnly(['memberIds', 'invitedIds', 'people'])
+          && me() in was().people
+          && next().memberIds == was().memberIds.removeAll([me()])
+          && next().invitedIds == was().invitedIds.removeAll([me()])
+          && changesOnlyPerson(me());
+      }
+
+      allow read: if signedIn() && (me() in resource.data.memberIds || me() in resource.data.invitedIds);
+      allow create: if signedIn() && valid()
+        && next().ownerId == me() && next().memberIds == [me()]
+        && next().invitedIds == [] && next().linkIds == [] && !('lastLink' in next())
+        && next().createdAt == request.time
+        && asInProfile(me());
+      allow update: if signedIn() && valid() && (
+        (was().ownerId == me() && (ownerEdits() || ownerInvites() || ownerAddsLink() || ownerRemoves() || ownerHandsOver()))
+        || (me() in was().memberIds && changesOnly(['tags']))
+        || changesOwnName() || joinsWhenInvited() || joinsWithLink() || leavesOrDeclines());
+      allow delete: if signedIn() && resource.data.ownerId == me();
+
+      // The links on it, for members only.
+      match /items/{itemId} {
+        function board() {
+          return get(togetherPath(boardId)).data;
+        }
+        function validItem() {
+          let i = request.resource.data;
+          return i.keys().hasOnly(['url', 'source', 'title', 'note', 'tagIds', 'addedBy', 'doneBy', 'createdAt', 'updatedAt'])
+            && i.url is string && i.url.size() <= 4000 && i.url.matches('^https?://.*')
+            && i.source in ['instagram', 'youtube', 'youtube_short', 'other']
+            && i.title is string && i.title.size() <= 200
+            && i.note is string && i.note.size() <= 2000
+            && i.tagIds is list && i.tagIds.size() <= 200
+            && i.createdAt is timestamp && i.updatedAt == request.time;
+        }
+        // Everyone ticks only for themselves.
+        function ownTick() {
+          let done = request.resource.data.doneBy;
+          return done.diff(resource.data.doneBy).affectedKeys().hasOnly([me()])
+            && (!(me() in done) || (done[me()] is timestamp && done[me()] <= request.time));
+        }
+        allow read: if signedIn() && me() in board().memberIds;
+        allow create: if signedIn() && me() in board().memberIds && validItem()
+          && request.resource.data.addedBy == me() && request.resource.data.doneBy == {};
+        allow update: if signedIn() && me() in board().memberIds && validItem()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'note', 'tagIds', 'doneBy', 'updatedAt'])
+          && ownTick();
+        allow delete: if signedIn() && me() in board().memberIds
+          && (resource.data.addedBy == me() || board().ownerId == me());
+      }
     }
   }
 }

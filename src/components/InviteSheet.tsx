@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { inviteUrl, type Friend, type Profile } from '../lib/friends'
+import { inviteUrl, type Profile } from '../lib/friends'
 import Character from './Character'
 import { IconLink, IconShare } from './Icons'
 import Sheet from './Sheet'
@@ -7,13 +7,15 @@ import Sheet from './Sheet'
 interface Props {
   inviteId: string
   me: Profile
-  /** The friend who used this link while it was open here. */
-  accepted?: Friend
+  /** The board the link also puts them on. */
+  boardName?: string
+  /** Whoever used this link while it was open here. */
+  accepted?: Profile
   onClose: () => void
 }
 
 /** One invitation link, to send to one person. */
-export default function InviteSheet({ inviteId, me, accepted, onClose }: Props) {
+export default function InviteSheet({ inviteId, me, boardName, accepted, onClose }: Props) {
   const [info, setInfo] = useState<string | null>(null)
   const url = inviteUrl(inviteId)
 
@@ -26,7 +28,7 @@ export default function InviteSheet({ inviteId, me, accepted, onClose }: Props) 
     }
   }
   // Closing the phone's share menu without sending is not an error.
-  const send = () => navigator.share({ title: 'Later', text: `${me.name} wants to be friends on Later`, url }).catch(() => {})
+  const send = () => navigator.share({ title: 'Later', text: boardName ? `${me.name} invited you to ${boardName} on Later` : `${me.name} wants to be friends on Later`, url }).catch(() => {})
 
   if (accepted) {
     return (
@@ -34,7 +36,7 @@ export default function InviteSheet({ inviteId, me, accepted, onClose }: Props) 
         <div className="friend-row">
           <Character who={accepted.character} size={56} />
           <p className="friend-name" role="status">
-            You and {accepted.name} are friends now
+            {boardName ? `${accepted.name} joined ${boardName}` : `You and ${accepted.name} are friends now`}
           </p>
         </div>
         <div className="sheet-actions">
@@ -47,8 +49,8 @@ export default function InviteSheet({ inviteId, me, accepted, onClose }: Props) 
   }
 
   return (
-    <Sheet title="Invite a friend" onClose={onClose}>
-      <p className="muted">Send this link to one person. It works once, for 7 days.</p>
+    <Sheet title={boardName ? `Invite to ${boardName}` : 'Invite a friend'} onClose={onClose}>
+      <p className="muted">Send this link to one person. It works once, for 7 days.{boardName && ' They join this board and become your friend.'}</p>
       <div className="link-card well">
         <span className="link-card-icon knob">
           <IconLink size={18} />
@@ -65,7 +67,7 @@ export default function InviteSheet({ inviteId, me, accepted, onClose }: Props) 
         <Character who={me.character} />
         <span>
           <span className="toggle-label">What they will see</span>
-          <span className="muted small-13">Your name and character. None of your boards or links.</span>
+          <span className="muted small-13">{boardName ? 'Your name and character, and the name of the board. Its links only after they join.' : 'Your name and character. None of your boards or links.'}</span>
         </span>
       </div>
       {typeof navigator.share === 'function' && (

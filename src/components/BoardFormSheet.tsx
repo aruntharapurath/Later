@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { useStore } from '../data/store'
 import type { Board, BoardKind } from '../lib/types'
 import BoardKindPicker from './BoardKindPicker'
@@ -69,6 +70,11 @@ export default function BoardFormSheet({ board, title, defaultGroupId = null, on
           />
         </div>
         {error && <p className="form-error">{error}</p>}
+        {!board && (
+          <Link to="/together?new=1" className="hint-btn">
+            Want to fill it with friends? <span className="hint-btn-cta">New board together</span>
+          </Link>
+        )}
         <div className="sheet-actions">
           <button type="button" className="btn knob" onClick={onClose}>
             Cancel

@@ -1,14 +1,16 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import BoardInvitations from '../components/BoardInvitations'
 import BoardFormSheet from '../components/BoardFormSheet'
 import { BoardTile, NewBoardTile } from '../components/BoardTile'
 import GroupFormSheet from '../components/GroupFormSheet'
 import GroupRow from '../components/GroupRow'
 import EmptyState from '../components/EmptyState'
-import { IconArrow, IconClose, IconPlus, IconSearch } from '../components/Icons'
+import { IconArrow, IconClose, IconPeople, IconPlus, IconSearch } from '../components/Icons'
 import Festive from '../components/Festive'
 import ItemCard from '../components/ItemCard'
 import { useStore } from '../data/store'
+import { useTogether, useTogetherCounts } from '../data/together'
 import { trackedItems } from '../lib/boards'
 import { formatDayMonth, startOfWeek } from '../lib/dates'
 import { useOnline } from '../lib/device'
@@ -17,6 +19,7 @@ import { groupRows } from '../lib/groups'
 import { clearDrop, markArrived, peekDrop, playDrop, useArrive } from '../lib/motion'
 import { savedPerDay, searchItems } from '../lib/stats'
 import { tagsOf } from '../lib/tags'
+import { togetherStats } from '../lib/together'
 import { toggleTheme } from '../lib/theme'
 import type { Item } from '../lib/types'
 
@@ -61,9 +64,12 @@ export default function Home() {
   const online = useOnline()
 
   const tracked = trackedItems(items, boards)
-  const todo = tracked.filter((i) => !i.done).length
+  const together = useTogether()
+  useTogetherCounts()
+  const shared = togetherStats(together.boards, together.counts)
+  const todo = tracked.filter((i) => !i.done).length + shared.todo
   const weekStart = startOfWeek()
-  const doneThisWeek = tracked.filter((i) => i.done && i.doneAt && i.doneAt >= weekStart).length
+  const doneThisWeek = tracked.filter((i) => i.done && i.doneAt && i.doneAt >= weekStart).length + shared.boards.reduce((n, b) => n + (together.counts[b.id]?.doneThisWeek ?? 0), 0)
   const boardById = useMemo(() => new Map(boards.map((b) => [b.id, b])), [boards])
   const results = useMemo(
     () => searchItems(items, query, titleOf, (i) => tagsOf(i, boardById.get(i.boardId)).map((t) => t.name).join(' ')),
@@ -96,6 +102,17 @@ export default function Home() {
   }, [drop])
 
   const list = useArrive<HTMLElement>('home', dataReady && boards.length > 0 && !drop)
+
+  const togetherRow = shared.boards.length > 0 && (
+    <GroupRow
+      group={{ id: 'together', name: 'Together', icon: null }}
+      stats={shared}
+      to="/together"
+      badge={<IconPeople size={24} />}
+      pending={shared.boards.some((b) => !together.counts[b.id])}
+      landing={drop?.to === '/together' && (drop.todo || !shared.tracksDone)}
+    />
+  )
 
   const closeSearch = () => {
     setSearchOpen(false)
@@ -161,85 +178,90 @@ export default function Home() {
           {results.length === 0 && <EmptyState title="No links match">Try another word from a title or note.</EmptyState>}
         </section>
       ) : (
-        <div className="cols cols-home">
-          <section className="raise card waiting">
-            <Festive show="home" />
-            <div className="card-head">
-              <span className="card-heading">Waiting for you</span>
-              <span className="well pill-label">Last 30 days</span>
-            </div>
-            <div className="waiting-row">
-              <span className="num big-number">{dataReady ? todo : '–'}</span>
-              <div className="waiting-side">
-                <span className="chip-lime">+{doneThisWeek} done this week</span>
-                <span className="muted small-13">{todo === 1 ? 'link to get back to' : 'links to get back to'}</span>
+        <>
+          <BoardInvitations />
+          <div className="cols cols-home">
+            <section className="raise card waiting">
+              <Festive show="home" />
+              <div className="card-head">
+                <span className="card-heading">Waiting for you</span>
+                <span className="well pill-label">Last 30 days</span>
               </div>
-            </div>
-            <SavedStrip items={items} />
-            <Link to="/review" className="btn ink review-btn">
-              Start weekly review
-              <span className="lime-circle" aria-hidden="true">
-                <IconArrow size={18} />
-              </span>
-            </Link>
-          </section>
-
-          <div className="col">
-            {groups.length > 0 && (
-              <>
-                <div className="section-head">
-                  <h2 className="section-title">Groups</h2>
-                  <span className="muted small-13">
-                    {groups.length} {groups.length === 1 ? 'group' : 'groups'}
-                  </span>
+              <div className="waiting-row">
+                <span className="num big-number">{dataReady ? todo : '–'}</span>
+                <div className="waiting-side">
+                  <span className="chip-lime">+{doneThisWeek} done this week</span>
+                  <span className="muted small-13">{todo === 1 ? 'link to get back to' : 'links to get back to'}</span>
                 </div>
-                <section ref={list} aria-label="Groups" className="group-list">
-                  {groupRows(boards, groups, items).map((row) => (
-                    <GroupRow
-                      key={row.group.id}
-                      {...row}
-                      landing={drop?.to === `/group/${row.group.id}` && (drop.todo || !row.stats.tracksDone)}
-                    />
-                  ))}
-                  <button type="button" className="group-row-new" onClick={() => setCreatingGroup(true)}>
-                    <IconPlus size={18} /> New group
-                  </button>
-                </section>
-              </>
-            )}
+              </div>
+              <SavedStrip items={items} />
+              <Link to="/review" className="btn ink review-btn">
+                Start weekly review
+                <span className="lime-circle" aria-hidden="true">
+                  <IconArrow size={18} />
+                </span>
+              </Link>
+            </section>
 
-            {groups.length === 0 && (
-              <>
-                <div className="section-head">
-                  <h2 className="section-title">Boards</h2>
-                  {boards.length > 0 && (
+            <div className="col">
+              {groups.length > 0 && (
+                <>
+                  <div className="section-head">
+                    <h2 className="section-title">Groups</h2>
                     <span className="muted small-13">
-                      {boards.length} {boards.length === 1 ? 'board' : 'boards'}
+                      {groups.length} {groups.length === 1 ? 'group' : 'groups'}
                     </span>
-                  )}
-                </div>
-                <section ref={list} aria-label="Boards" className="board-grid">
-                  {boards.map((board) => (
-                    <BoardTile key={board.id} board={board} items={items} />
-                  ))}
-                  <NewBoardTile onClick={() => setCreating(true)} />
-                </section>
-              </>
-            )}
+                  </div>
+                  <section ref={list} aria-label="Groups" className="group-list">
+                    {groupRows(boards, groups, items).map((row) => (
+                      <GroupRow
+                        key={row.group.id}
+                        {...row}
+                        landing={drop?.to === `/group/${row.group.id}` && (drop.todo || !row.stats.tracksDone)}
+                      />
+                    ))}
+                    {togetherRow}
+                    <button type="button" className="group-row-new" onClick={() => setCreatingGroup(true)}>
+                      <IconPlus size={18} /> New group
+                    </button>
+                  </section>
+                </>
+              )}
 
-            {groups.length === 0 && boards.length >= 3 && (
-              <button type="button" className="hint-btn" onClick={() => setCreatingGroup(true)}>
-                Tip: sort boards into groups, like Learn or Travel. <span className="hint-btn-cta">New group</span>
-              </button>
-            )}
+              {groups.length === 0 && (
+                <>
+                  <div className="section-head">
+                    <h2 className="section-title">Boards</h2>
+                    {boards.length > 0 && (
+                      <span className="muted small-13">
+                        {boards.length} {boards.length === 1 ? 'board' : 'boards'}
+                      </span>
+                    )}
+                  </div>
+                  <section ref={list} aria-label="Boards" className="board-grid">
+                    {boards.map((board) => (
+                      <BoardTile key={board.id} board={board} items={items} />
+                    ))}
+                    <NewBoardTile onClick={() => setCreating(true)} />
+                  </section>
+                  {togetherRow}
+                </>
+              )}
 
-            {dataReady && boards.length === 0 && (
-              <EmptyState title="Start with a board">
-                Boards hold your links, like “Recipes” or “Japan trip”. Create one, then save a link with the + tab.
-              </EmptyState>
-            )}
+              {groups.length === 0 && boards.length >= 3 && (
+                <button type="button" className="hint-btn" onClick={() => setCreatingGroup(true)}>
+                  Tip: sort boards into groups, like Learn or Travel. <span className="hint-btn-cta">New group</span>
+                </button>
+              )}
+
+              {dataReady && boards.length === 0 && shared.boards.length === 0 && (
+                <EmptyState title="Start with a board">
+                  Boards hold your links, like “Recipes” or “Japan trip”. Create one, then save a link with the + tab.
+                </EmptyState>
+              )}
+            </div>
           </div>
-        </div>
+        </>
       )}
 
       {creating && <BoardFormSheet onClose={() => setCreating(false)} onCreated={(id) => navigate(`/board/${id}`)} />}

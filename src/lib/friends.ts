@@ -18,11 +18,18 @@ export interface Friend extends Profile {
 export interface Invite {
   id: string
   createdAt: Date
+  /** Set when it is also an invitation to a board. */
+  board: { id: string; name: string } | null
 }
+
+/** The board an invitation is for, if any. */
+export const inviteBoard = (d: Record<string, unknown>): Invite['board'] =>
+  typeof d.boardId === 'string' && typeof d.boardName === 'string' ? { id: d.boardId, name: d.boardName } : null
 /** Someone else's invitation, as its link shows it. */
 export interface OpenedInvite extends Profile {
   ownerId: string
   expired: boolean
+  board: Invite['board']
 }
 
 const DAY = 86_400_000

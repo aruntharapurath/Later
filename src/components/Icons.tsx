@@ -85,6 +85,9 @@ export const IconPin = ({ size }: P) => (
     <path d="M12 16v5" />
   </Icon>
 )
+export const IconPeople = ({ size }: P) => (
+  <Icon size={size}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6M16 4.800a3.500 3.500 0 0 1 0 6.400M18.500 14.600c1.900.9 3 2.700 3 5.400" /></Icon>
+)
 export const IconMore = ({ size }: P) => (
   <Icon size={size}>
     <circle cx="5" cy="12" r="1.2" fill="currentColor" />

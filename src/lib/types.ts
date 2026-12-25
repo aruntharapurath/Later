@@ -1,3 +1,5 @@
+import type { Together } from './together'
+
 export type Source = 'instagram' | 'youtube' | 'youtube_short' | 'other'
 
 /** A to-do list tracks To do / Done; a collection just keeps its links. */
@@ -25,6 +27,8 @@ export interface Board {
   /** The shared copy of this board (/shared/<id>), or null when it isn't shared. */
   shareId: string | null
   createdAt: Date | null
+  /** Who is on it, when friends made it together. */
+  together?: Together
 }
 
 /** A group of boards (for example Learn: AI, PC). One level only. */
@@ -75,6 +79,8 @@ export interface Item {
   pinnedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
+  /** Boards together only: the account that added it. */
+  addedBy?: string
 }
 
 export const BOARD_COLORS = ['#4B4BD8', '#E0484D', '#0FA08F', '#E08A0B', '#C83D92']

@@ -8,7 +8,9 @@ import { shortUrl, youtubeAppUrl } from '../lib/links'
 import { ticked } from '../lib/finish'
 import { EASE, still } from '../lib/motion'
 import { SOURCE_LABEL, type Board, type Item } from '../lib/types'
+import { nameOn } from '../lib/together'
 import { useLongPress } from '../lib/useLongPress'
+import Character from './Character'
 import { IconArrow, IconCheck, IconEdit, IconPin } from './Icons'
 import ItemSheet from './ItemSheet'
 import SourceIcon from './SourceIcon'
@@ -34,7 +36,7 @@ function foldAway(el: HTMLElement) {
  * drops out of the list once it is done.
  */
 export default function ItemCard({ item, board, leaves = false }: { item: Item; board?: Board; leaves?: boolean }) {
-  const { boards, setDone, markOpened, showToast } = useStore()
+  const { user, boards, setDone, markOpened, showToast } = useStore()
   const [editing, setEditing] = useState(false)
   const [finishing, setFinishing] = useState(false)
   const card = useRef<HTMLElement>(null)
@@ -43,6 +45,7 @@ export default function ItemCard({ item, board, leaves = false }: { item: Item; 
   const ownBoard = boards.find((b) => b.id === item.boardId)
   const collection = isCollection(ownBoard)
   const done = item.done && !collection
+  const together = ownBoard?.together
   const title = item.title || shortUrl(item.url)
 
   const toggle = () => {
@@ -133,12 +136,18 @@ export default function ItemCard({ item, board, leaves = false }: { item: Item; 
           <h3 className="item-title">{title}</h3>
           {item.note && <p className="item-note">{item.note}</p>}
           <TagLabels item={item} board={ownBoard} />
+          {together && item.addedBy && (
+            <p className="item-by">
+              {together.people[item.addedBy] && <Character who={together.people[item.addedBy].character} size={22} />}
+              Added by {nameOn(together, item.addedBy, user?.uid)}
+            </p>
+          )}
           <button type="button" className="sr-focusable" onClick={() => setEditing(true)}>
-            Edit, move or delete
+            {together ? 'Edit or delete' : 'Edit, move or delete'}
           </button>
         </div>
         {/* Shown on hover. Keyboards and screen readers use the text button above. */}
-        <button type="button" className="round-btn knob item-edit" tabIndex={-1} aria-hidden="true" title="Edit, move or delete" onClick={() => setEditing(true)}>
+        <button type="button" className="round-btn knob item-edit" tabIndex={-1} aria-hidden="true" title={together ? 'Edit or delete' : 'Edit, move or delete'} onClick={() => setEditing(true)}>
           <IconEdit size={16} />
         </button>
         <a

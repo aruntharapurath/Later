@@ -11,7 +11,7 @@ import TagPicker from './TagPicker'
 
 /** Edit a link's title and note, move it to another board, or delete it. */
 export default function ItemSheet({ item, onClose }: { item: Item; onClose: () => void }) {
-  const { boards, groups, updateItem, deleteItem, restoreItem, showToast } = useStore()
+  const { user, boards, groups, updateItem, deleteItem, restoreItem, showToast } = useStore()
   const [title, setTitle] = useState(item.title)
   const [note, setNote] = useState(item.note)
   const [boardId, setBoardId] = useState(item.boardId)
@@ -22,11 +22,16 @@ export default function ItemSheet({ item, onClose }: { item: Item; onClose: () =
   const toggleTag = (name: string, on: boolean) =>
     setPicked((p) => (on ? [...p, tagKey(name)] : p.filter((k) => k !== tagKey(name))))
 
-  const canPin = !item.done || isCollection(boards.find((b) => b.id === item.boardId))
+  // On a board together: no pins or moving, and deleting is for everyone, so it asks first.
+  const together = board?.together
+  const mayDelete = !together || item.addedBy === user?.uid || together.ownerId === user?.uid
+  const [deleting, setDeleting] = useState(false)
+
+  const canPin = !together && (!item.done || isCollection(boards.find((b) => b.id === item.boardId)))
 
   const save = (e: FormEvent) => {
     e.preventDefault()
-    updateItem(item.id, { title, note, boardId, tagIds })
+    updateItem(item.id, together ? { title, note, tagIds } : { title, note, boardId, tagIds })
     if (boardId !== item.boardId) {
       const target = boards.find((b) => b.id === boardId)
       showToast(`Moved to ${target?.name ?? 'board'}`, {
@@ -48,9 +53,27 @@ export default function ItemSheet({ item, onClose }: { item: Item; onClose: () =
   }
 
   const remove = () => {
+    if (together && !deleting) return setDeleting(true)
     onClose()
     deleteItem(item.id)
+    if (together) return showToast('Link deleted')
     showToast('Link deleted', { label: 'Undo', run: () => restoreItem(item) })
+  }
+
+  if (deleting) {
+    return (
+      <Sheet title="Delete this link?" onClose={onClose}>
+        <p className="muted">It disappears for everyone on {board?.name}. This can’t be undone.</p>
+        <div className="sheet-actions">
+          <button type="button" className="btn knob" onClick={() => setDeleting(false)}>
+            Cancel
+          </button>
+          <button type="button" className="btn danger" onClick={remove}>
+            Delete for everyone
+          </button>
+        </div>
+      </Sheet>
+    )
   }
 
   return (
@@ -79,16 +102,21 @@ export default function ItemSheet({ item, onClose }: { item: Item; onClose: () =
             Note <span className="field-optional">(optional)</span>
           </span>
           <textarea className="input well textarea" value={note} maxLength={2000} rows={3} onChange={(e) => setNote(e.target.value)} />
+          {together && <span className="field-hint">Everyone on this board can see the note.</span>}
         </label>
-        <div className="field">
-          <span className="field-label">Board</span>
-          <BoardPicker boards={boards} groups={groups} value={boardId} onChange={setBoardId} />
-        </div>
+        {!together && (
+          <div className="field">
+            <span className="field-label">Board</span>
+            <BoardPicker boards={boards} groups={groups} value={boardId} onChange={setBoardId} />
+          </div>
+        )}
         {board && <TagPicker key={board.id} board={board} selected={tagIds} onToggle={toggleTag} onCreated={(name) => toggleTag(name, true)} />}
-        <div className="sheet-actions sheet-actions-split">
-          <button type="button" className="btn btn-danger-soft" onClick={remove}>
-            <IconTrash size={18} /> Delete
-          </button>
+        <div className={mayDelete ? 'sheet-actions sheet-actions-split' : 'sheet-actions'}>
+          {mayDelete && (
+            <button type="button" className="btn btn-danger-soft" onClick={remove}>
+              <IconTrash size={18} /> Delete
+            </button>
+          )}
           <div className="sheet-actions">
             <button type="button" className="btn knob" onClick={onClose}>
               Cancel

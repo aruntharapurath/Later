@@ -7,6 +7,7 @@ import SourceIcon from '../components/SourceIcon'
 import TagPicker from '../components/TagPicker'
 import { isCollection } from '../lib/boards'
 import { getLastBoardId, setLastBoardId, useStore } from '../data/store'
+import { isOnBoard, useTogether } from '../data/together'
 import { formatDayMonth } from '../lib/dates'
 import { OTHER_ID, groupOf } from '../lib/groups'
 import { cleanSharedTitle, detectSource, extractUrl, linkKey, normalizeUrl, shortUrl } from '../lib/links'
@@ -22,7 +23,10 @@ import { SOURCE_LABEL, type Board, type BoardKind } from '../lib/types'
 export default function Save() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
-  const { boards, groups, items, dataReady, addItem, createBoard, boardNameTaken, nextBoardColor, showToast } = useStore()
+  const { boards: ownBoards, groups, items, dataReady: ownReady, addItem, createBoard, boardNameTaken, nextBoardColor, showToast } = useStore()
+  const together = useTogether()
+  const boards: Board[] = useMemo(() => [...ownBoards, ...together.boards], [ownBoards, together.boards])
+  const dataReady = ownReady && together.ready
   const resolveGroup = useResolveGroup()
 
   const shared = useMemo(() => {
@@ -58,7 +62,7 @@ export default function Save() {
 
   const board = boards.find((b) => b.id === boardId)
   const group = groupOf(board, groups)
-  const destination = board ? (group ? `${group.name} › ${board.name}` : board.name) : ''
+  const destination = board ? (board.together ? `Together › ${board.name}` : group ? `${group.name} › ${board.name}` : board.name) : ''
   const suggested = suggestTags(title, board?.tags ?? []).filter((t) => !(tagKey(t.name) in tagChoice)).map((t) => t.id)
   const tagIds = (board?.tags ?? []).filter((t) => tagChoice[tagKey(t.name)] ?? suggested.includes(t.id)).map((t) => t.id)
   const chooseTag = (name: string, on: boolean) => setTagChoice((c) => ({ ...c, [tagKey(name)]: on }))
@@ -74,6 +78,23 @@ export default function Save() {
   const duplicateBoard = duplicate ? boards.find((b) => b.id === duplicate.boardId) : undefined
 
   const duplicateDone = !!duplicate?.done && !isCollection(duplicateBoard)
+
+  // A board together isn't loaded here, so ask whether it has this link.
+  const [onBoard, setOnBoard] = useState('')
+  const checkKey = board?.together && normalized ? `${board.id} ${normalized}` : ''
+  useEffect(() => {
+    if (!checkKey) return
+    let current = true
+    const timer = window.setTimeout(() => {
+      const at = checkKey.indexOf(' ')
+      isOnBoard(checkKey.slice(0, at), checkKey.slice(at + 1)).then((yes) => current && yes && setOnBoard(checkKey), console.warn)
+    }, 400)
+    return () => {
+      current = false
+      window.clearTimeout(timer)
+    }
+  }, [checkKey])
+  const sharedDuplicate = !!checkKey && onBoard === checkKey
 
   const paste = async () => {
     try {
@@ -125,7 +146,7 @@ export default function Save() {
     showToast(`Saved to ${destination}`)
     leaveDrop({
       title: title.trim() || shortUrl(normalized),
-      to: groups.length ? `/group/${group?.id ?? OTHER_ID}` : `/board/${board.id}`,
+      to: board.together ? '/together' : groups.length ? `/group/${group?.id ?? OTHER_ID}` : `/board/${board.id}`,
       todo: !isCollection(board),
     })
     navigate('/', { replace: true })
@@ -196,7 +217,7 @@ export default function Save() {
         </label>
         )}
 
-        {duplicate && (
+        {duplicate && !board?.together && (
           <div className="notice raise" role="status">
             <p>
               <strong>Already saved</strong> in {duplicateBoard?.name ?? 'a board'}
@@ -204,6 +225,17 @@ export default function Save() {
               {duplicateDone && ', marked done'}.
             </p>
             <Link className="btn knob" to={`/board/${duplicate.boardId}${duplicateDone ? '?show=done' : ''}`}>
+              Open it
+            </Link>
+          </div>
+        )}
+
+        {sharedDuplicate && board && (
+          <div className="notice raise" role="status">
+            <p>
+              <strong>Already on {board.name}</strong>. Someone added this link before.
+            </p>
+            <Link className="btn knob" to={`/together/${board.id}`}>
               Open it
             </Link>
           </div>
@@ -226,13 +258,15 @@ export default function Save() {
             Note <span className="field-optional">(optional)</span>
           </span>
           <textarea className="input well textarea" value={note} maxLength={2000} rows={3} onChange={(e) => setNote(e.target.value)} />
+          {board?.together && <span className="field-hint">Everyone on {board.name} can see the note.</span>}
         </label>
 
         <div className="field">
           <span className="field-label">Board</span>
           <BoardPicker
-            boards={boards}
+            boards={ownBoards}
             groups={groups}
+            together={together.boards}
             value={boardId}
             onChange={setBoardId}
             after={
@@ -302,7 +336,7 @@ export default function Save() {
         {error && <p className="form-error">{error}</p>}
 
         <button type="submit" className="btn btn-big ink btn-split" disabled={!normalized || !board}>
-          <span className="save-label">{board ? `${duplicate ? 'Save again to' : 'Save to'} ${destination}` : 'Save'}</span>
+          <span className="save-label">{board ? `${(board.together ? sharedDuplicate : duplicate) ? 'Save again to' : 'Save to'} ${destination}` : 'Save'}</span>
           <span className="lime-circle big" aria-hidden="true">
             <IconCheck size={20} />
           </span>

@@ -444,6 +444,26 @@ a { color: inherit; text-decoration: none; }
 .invitation .btn-big { margin-top: 18px; }
 .invitation-title { font-size: 32px; font-weight: 700; letter-spacing: -0.04em; line-height: 1.1; overflow-wrap: anywhere; }
 
+/* Boards together */
+.faces { display: inline-flex; align-items: center; }
+.faces .character { box-shadow: 0 0 0 2px var(--ground); }
+.board-tile .faces .character { box-shadow: 0 0 0 2px var(--card); }
+.faces .character + .character { margin-left: -8px; }
+.faces-more { font-size: 13px; font-weight: 600; margin-left: 6px; }
+.faces-btn { min-height: 44px; padding: 0 4px; border-radius: 22px; }
+.topbar-end { display: flex; align-items: center; gap: 8px; }
+.item-by { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); }
+.board-invitation { display: flex; gap: 14px; padding: 16px; }
+.board-invitation-actions { display: flex; gap: 8px; margin-top: 14px; }
+.people-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.friend-link-icon { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+button.friend-waiting { width: 100%; }
+button.friend-waiting .friend-text { display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.friend-row > .friend-text { display: flex; flex-direction: column; gap: 2px; }
+.friend-waiting > button.friend-text { flex-direction: row; justify-content: flex-start; gap: 12px; }
+.sheet-stack { display: flex; flex-direction: column; gap: 10px; }
+.side-people { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; }
+
 /* Tab bar */
 /* Cards melt into the background before they reach the tab bar (64px tall). */
 .tab-fade {
@@ -978,6 +998,9 @@ a { color: inherit; text-decoration: none; }
   [data-palette='christmas'] .waiting { background: none; border: 0; border-radius: 0; padding: 4px 4px 0; margin-bottom: 40px; }
   [data-palette='christmas'] .xmas-tree { right: 0; top: -6px; }
   [data-palette='christmas'] .xmas-sky { inset: -340px -20px -24px; border-radius: 0 0 44px 0; background: var(--berry); overflow: visible; }
+  /* Invitations push the card down: keep the red going to the top of the page. */
+  [data-palette='christmas'] .board-invitation:nth-child(n + 2) { position: relative; }
+  [data-palette='christmas'] .friend-list:has(.board-invitation + .board-invitation) ~ .cols .xmas-sky { box-shadow: 0 -600px 0 var(--berry); }
   .xmas-sky .snow { border-radius: inherit; }
   .xmas-sky::after {
     content: ''; position: absolute; left: 0; top: 100%; width: 44px; height: 44px; margin-top: -0.5px;

@@ -2,7 +2,7 @@ import { useStore } from '../data/store'
 import type { Board, Group, GroupColorKey, GroupIconKey } from '../lib/types'
 import { boardSections } from '../lib/groups'
 import GroupBadge, { GROUP_ICON_KEYS, GroupGlyph, groupIconLabel } from './GroupIcon'
-import { IconPlus } from './Icons'
+import { IconPeople, IconPlus } from './Icons'
 import type { ReactNode } from 'react'
 
 /** Optional icon; "Aa" means none (the group's first letter shows instead). */
@@ -147,26 +147,37 @@ export function useResolveGroup() {
 export function BoardPicker({
   boards,
   groups,
+  together = [],
   value,
   onChange,
   after,
 }: {
   boards: Board[]
   groups: Group[]
+  /** Boards made with friends, listed last. */
+  together?: Board[]
   value: string
   onChange: (id: string) => void
   after?: ReactNode
 }) {
-  const sections = boardSections(boards, groups)
-  const grouped = groups.length > 0
+  const grouped = groups.length > 0 || together.length > 0
+  const sections = [
+    ...boardSections(boards, groups).map(({ group, boards: list }) => ({
+      key: group?.id ?? 'other',
+      name: group ? group.name : groups.length ? 'Other' : 'My boards',
+      badge: group && <GroupBadge group={group} size={20} />,
+      boards: list,
+    })),
+    ...(together.length ? [{ key: 'together', name: 'Together', badge: <IconPeople size={16} />, boards: together }] : []),
+  ]
   return (
     <div className="board-picker" role="radiogroup" aria-label="Board">
-      {sections.map(({ group, boards: list }) => (
-        <div key={group?.id ?? 'other'} className="board-picker-section">
+      {sections.map(({ key, name, badge, boards: list }) => (
+        <div key={key} className="board-picker-section">
           {grouped && (
-            <p className={group ? 'board-picker-head in-group' : 'board-picker-head'}>
-              {group && <GroupBadge group={group} size={20} />}
-              {group ? group.name : 'Other'}
+            <p className={badge ? 'board-picker-head in-group' : 'board-picker-head'}>
+              {badge}
+              {name}
             </p>
           )}
           <div className="chips">

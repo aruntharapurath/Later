@@ -1,9 +1,10 @@
-import { useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useMatch, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import BoardFormSheet from '../components/BoardFormSheet'
 import DeleteBoardSheet from '../components/DeleteBoardSheet'
+import Faces from '../components/Faces'
 import EmptyState from '../components/EmptyState'
-import { IconBack, IconCheck, IconDown, IconMore, IconPlus, IconSort } from '../components/Icons'
+import { IconBack, IconCheck, IconDown, IconMore, IconPeople, IconPlus, IconSort } from '../components/Icons'
 import ChipMenu from '../components/ChipMenu'
 import GroupBadge from '../components/GroupIcon'
 import ItemCard from '../components/ItemCard'
@@ -11,7 +12,9 @@ import ShareSheet from '../components/ShareSheet'
 import PageLink from '../components/PageLink'
 import Track from '../components/Track'
 import TagsSheet from '../components/TagsSheet'
+import { DeleteTogetherSheet, EditTogetherSheet, LeaveSheet, PeopleSheet } from '../components/TogetherSheets'
 import { useStore } from '../data/store'
+import { useTogether } from '../data/together'
 import { isCollection } from '../lib/boards'
 import { readBoardView, saveBoardView, type BoardSort, type BoardView } from '../lib/boardView'
 import { OTHER, groupOf } from '../lib/groups'
@@ -19,6 +22,7 @@ import { useArrive } from '../lib/motion'
 import { sortByOpens, sortForBoard } from '../lib/stats'
 import { tagsByUse, tagsOf } from '../lib/tags'
 import { isChristmas } from '../lib/theme'
+import type { TogetherBoard } from '../lib/together'
 import type { Source } from '../lib/types'
 
 type Filter = 'all' | Source
@@ -31,7 +35,7 @@ const FILTERS: Array<{ value: Filter; label: string }> = [
   { value: 'other', label: 'Others' },
 ]
 
-type SheetKind = 'edit' | 'delete' | 'tags' | 'share'
+type SheetKind = 'edit' | 'delete' | 'tags' | 'share' | 'people' | 'leave'
 
 const NO_TAG = 'none'
 
@@ -40,11 +44,49 @@ const SORTS: { value: BoardSort; label: string }[] = [
   { value: 'opened', label: 'Most opened' },
 ]
 
+/** A board you just joined can take a moment to arrive. */
+function useMoment(): boolean {
+  const [over, setOver] = useState(false)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setOver(true), 2500)
+    return () => window.clearTimeout(timer)
+  }, [])
+  return over
+}
+
+function NoBoard({ together }: { together: boolean }) {
+  const { ready } = useTogether()
+  const { dataReady } = useStore()
+  const waited = useMoment()
+  const gone = together ? ready && waited : dataReady
+  const home = together ? '/together' : '/'
+  return (
+    <main className="screen">
+      <div className="topbar">
+        <Link to={home} className="round-btn knob" aria-label={together ? 'Back to Together' : 'Back to Home'}>
+          <IconBack size={20} />
+        </Link>
+      </div>
+      {gone ? (
+        <EmptyState title={together ? 'You can’t open this board' : 'This board no longer exists'}>
+          {together && 'It was deleted, or you’re not on it.'}
+          <Link to={home} className="btn knob">
+            {together ? 'Back to Together' : 'Back to Home'}
+          </Link>
+        </EmptyState>
+      ) : (
+        <p className="muted empty">Loading…</p>
+      )}
+    </main>
+  )
+}
+
 export default function BoardPage() {
   const { id } = useParams()
   const [params] = useSearchParams()
   const navigate = useNavigate()
-  const { boards, groups, items, dataReady } = useStore()
+  const { user, boards, groups, items, dataReady } = useStore()
+  const inTogether = !!useMatch('/together/:id')
   const [tab, setTab] = useState<'todo' | 'done'>(params.get('show') === 'done' ? 'done' : 'todo')
   const [filter, setFilter] = useState<Filter>('all')
   const [tagId, setTagId] = useState<string | null>(null)
@@ -54,26 +96,7 @@ export default function BoardPage() {
 
   const board = boards.find((b) => b.id === id)
   const list = useArrive<HTMLElement>(`board/${id}`, dataReady && !!board)
-  if (!board) {
-    return (
-      <main className="screen">
-        <div className="topbar">
-          <Link to="/" className="round-btn knob" aria-label="Back to Home">
-            <IconBack size={20} />
-          </Link>
-        </div>
-        {dataReady ? (
-          <EmptyState title="This board no longer exists">
-            <Link to="/" className="btn knob">
-              Back to Home
-            </Link>
-          </EmptyState>
-        ) : (
-          <p className="muted empty">Loading…</p>
-        )}
-      </main>
-    )
-  }
+  if (!board) return <NoBoard together={inTogether} />
 
   const boardItems = items.filter((i) => i.boardId === board.id)
   const doneCount = boardItems.filter((i) => i.done).length
@@ -112,8 +135,10 @@ export default function BoardPage() {
     changeView({ ...view, open: openIds.includes(sid) ? openIds.filter((x) => x !== sid) : [...openIds, sid] })
 
   // With groups in use, a board outside them is reached through "Other". Without any, straight from Home.
-  const group = groupOf(board, groups) ?? (groups.length ? OTHER : undefined)
-  const backTo = group ? `/group/${group.id}` : '/'
+  const shared = board.together ? (board as TogetherBoard) : null
+  const owner = shared?.together.ownerId === user?.uid
+  const group = shared ? undefined : (groupOf(board, groups) ?? (groups.length ? OTHER : undefined))
+  const backTo = shared ? '/together' : group ? `/group/${group.id}` : '/'
 
   const filterLabel = filter === 'all' ? 'All sources' : FILTERS.find((f) => f.value === filter)!.label
 
@@ -151,38 +176,61 @@ export default function BoardPage() {
   return (
     <main className="screen">
       <div className="topbar">
-        <PageLink kind="close" to={backTo} className="round-btn knob" aria-label={group ? `Back to ${group.name}` : 'Back to Home'}>
+        <PageLink kind="close" to={backTo} className="round-btn knob" aria-label={shared ? 'Back to Together' : group ? `Back to ${group.name}` : 'Back to Home'}>
           <IconBack size={20} />
         </PageLink>
-        <div className="menu-wrap">
-          <button
-            type="button"
-            className="round-btn knob"
-            aria-label="Board options"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((o) => !o)}
-          >
-            <IconMore size={20} />
-          </button>
-          {menuOpen && (
-            <>
-              <div className="menu-scrim" onClick={() => setMenuOpen(false)} />
-              <div className="menu raise" role="menu">
-                <button role="menuitem" type="button" onClick={() => openSheet('edit')}>
-                  Edit board
-                </button>
-                <button role="menuitem" type="button" onClick={() => openSheet('tags')}>
-                  {hasTags ? 'Manage tags' : 'Add tags'}
-                </button>
-                <button role="menuitem" type="button" onClick={() => openSheet('share')}>
-                  Share board
-                </button>
-                <button role="menuitem" type="button" className="menu-danger" onClick={() => openSheet('delete')}>
-                  Delete board
-                </button>
-              </div>
-            </>
+        <div className="topbar-end">
+          {shared && (
+            <button type="button" className="faces-btn" aria-label={`People on this board: ${shared.together.memberIds.length}`} onClick={() => openSheet('people')}>
+              <Faces together={shared.together} />
+            </button>
           )}
+          <div className="menu-wrap">
+            <button
+              type="button"
+              className="round-btn knob"
+              aria-label="Board options"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((o) => !o)}
+            >
+              <IconMore size={20} />
+            </button>
+            {menuOpen && (
+              <>
+                <div className="menu-scrim" onClick={() => setMenuOpen(false)} />
+                <div className="menu raise" role="menu">
+                  {shared && (
+                    <button role="menuitem" type="button" onClick={() => openSheet('people')}>
+                      People
+                    </button>
+                  )}
+                  {(!shared || owner) && (
+                    <button role="menuitem" type="button" onClick={() => openSheet('edit')}>
+                      Edit board
+                    </button>
+                  )}
+                  <button role="menuitem" type="button" onClick={() => openSheet('tags')}>
+                    {hasTags ? 'Manage tags' : 'Add tags'}
+                  </button>
+                  {!shared && (
+                    <button role="menuitem" type="button" onClick={() => openSheet('share')}>
+                      Share board
+                    </button>
+                  )}
+                  {shared && (
+                    <button role="menuitem" type="button" className={owner ? undefined : 'menu-danger'} onClick={() => openSheet('leave')}>
+                      Leave board
+                    </button>
+                  )}
+                  {(!shared || owner) && (
+                    <button role="menuitem" type="button" className="menu-danger" onClick={() => openSheet('delete')}>
+                      Delete board
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
@@ -190,7 +238,15 @@ export default function BoardPage() {
         <div className="board-header-text">
           <span className="board-kicker">
             {group && <GroupBadge group={group} size={22} />}
-            {group ? (
+            {shared ? (
+              <>
+                <IconPeople size={18} />
+                <PageLink kind="close" to={backTo} className="kicker-link">
+                  Together
+                </PageLink>
+                <span aria-hidden="true">›</span> Board
+              </>
+            ) : group ? (
               <>
                 <PageLink kind="close" to={backTo} className="kicker-link">
                   {group.name}
@@ -315,13 +371,19 @@ export default function BoardPage() {
             })
           : visible.map((item) => <ItemCard key={item.id} item={item} leaves />)}
         {visible.length === 0 && emptyState()}
-        {visible.length > 0 && <p className="muted small hint"><span className="touch-only">Long-press a link to edit, move or delete it.</span><span className="mouse-only">Point at a link and use the pencil to edit, move or delete it.</span></p>}
+        {visible.length > 0 && <p className="muted small hint"><span className="touch-only">Long-press a link to {shared ? 'edit or delete' : 'edit, move or delete'} it.</span><span className="mouse-only">Point at a link and use the pencil to {shared ? 'edit or delete' : 'edit, move or delete'} it.</span></p>}
       </section>
 
-      {sheet === 'edit' && <BoardFormSheet board={board} onClose={() => setSheet(null)} />}
+      {shared && sheet === 'edit' && <EditTogetherSheet board={shared} onClose={() => setSheet(null)} />}
+      {shared && sheet === 'people' && <PeopleSheet board={shared} onClose={() => setSheet(null)} />}
+      {shared && sheet === 'leave' && <LeaveSheet board={shared} onClose={() => setSheet(null)} onLeft={() => navigate(backTo, { replace: true })} />}
+      {shared && sheet === 'delete' && (
+        <DeleteTogetherSheet board={shared} links={boardItems.length} onClose={() => setSheet(null)} onDeleted={() => navigate(backTo, { replace: true })} />
+      )}
+      {!shared && sheet === 'edit' && <BoardFormSheet board={board} onClose={() => setSheet(null)} />}
       {sheet === 'tags' && <TagsSheet board={board} onClose={() => setSheet(null)} />}
-      {sheet === 'share' && <ShareSheet target={{ type: 'board', board }} onClose={() => setSheet(null)} />}
-      {sheet === 'delete' && (
+      {!shared && sheet === 'share' && <ShareSheet target={{ type: 'board', board }} onClose={() => setSheet(null)} />}
+      {!shared && sheet === 'delete' && (
         <DeleteBoardSheet board={board} onClose={() => setSheet(null)} onDeleted={() => navigate(backTo, { replace: true })} />
       )}
     </main>

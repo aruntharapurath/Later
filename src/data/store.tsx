@@ -50,7 +50,7 @@ export interface NewItem {
   tagIds: string[]
 }
 
-interface Store {
+export interface Store {
   status: Status
   user: User | null
   authError: string | null
@@ -113,7 +113,7 @@ interface ToastState {
   action?: ToastAction
 }
 
-const StoreContext = createContext<Store | null>(null)
+export const StoreContext = createContext<Store | null>(null)
 
 /** Opening the same link again within this time doesn't count as another open. */
 const REOPEN_MS = 60_000

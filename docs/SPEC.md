@@ -397,7 +397,11 @@ Friends, not followers: both people agree, and nothing is public. Friends make b
 - Every member can add links, edit titles, notes and tags, and delete the links they added. The owner can also delete any link, rename or delete the board, and invite or remove people.
 - Each link shows who added it. Notes are visible to every member, and the form says so.
 - **Leaving:** their links stay and their ticks stop counting. The owner has to hand the board over or delete it before leaving.
-- Boards made together sit under “Together” on Home and can be picked on the save screen. Their to-dos count in “Waiting for you” until I have done them.
+- **On Home** they are one “Together” row that opens like a group. It appears once I have a board together. Invitations show as a card on Home, with Join and Decline. The save screen lists them under “Together”. Their to-dos count in “Waiting for you” until I have done them.
+- **Ticks** are my own from the start: each person has their own To do and Done. Who finished what is shown from Phase 14.
+- **Removing a friend** doesn’t change boards we are both on, and the app says so. The owner can still remove them from a board.
+- Deleting a link asks first, because it goes for everyone. There is no undo.
+- Search, the calendar, the weekly review and the JSON export cover my own boards only. Links on boards together can’t be pinned or moved to another board.
 
 **Done together (Phase 14)**
 
@@ -421,16 +425,17 @@ Friends, not followers: both people agree, and nothing is public. Friends make b
 | `profiles/{uid}` | name, character | Me and my friends |
 | `friends/{uidA_uidB}` | both account ids, since | Those two |
 | `invites/{id}` | who sent it, name, character, expiry | Anyone with the link, signed in or not; nobody can list them, except I can list my own |
-| `together/{id}` | `type` (`board` or `group`), name, icon, `ownerId`, `memberIds`, `invitedIds`, each member’s name and character | Members and people invited |
-| `together/{id}/boards`, `/items` | As for my own, plus `addedBy` and `doneBy` (account id → time) in place of `done` and `doneAt` | Members |
+| `together/{id}` | `type` (`board` or `group`), name, kind, tags, `ownerId`, `memberIds`, `invitedIds`, `linkIds` (invitation links not used yet), each person’s name and character | Members and people invited |
+| `together/{id}/items` | As for my own, plus `addedBy` and `doneBy` (account id → time) in place of `done` and `doneAt` | Members |
 
-- Rules: `memberIds` and `invitedIds` hold 10 at most between them; people can only add or remove themselves, except the owner; in `doneBy` each person can change only their own entry.
-- What I opened and when is kept in my own account, not in the shared data.
+- A board’s invitation link is an `invites/{id}` that also holds the board’s id and name.
+- Rules: `memberIds`, `invitedIds` and `linkIds` hold 10 at most between them; people can only add or remove themselves, except the owner; in `doneBy` each person can change only their own entry.
+- What I opened and when is kept in my own account (`users/{uid}/opened/{boardId}`), not in the shared data.
 
 **Limits**
 
 - No phone notifications: they need a server, and the free plan has none. Friends’ activity shows when Later is opened.
-- The free plan’s daily reads are shared by everyone using the app. A shared board is read only while it is open; Home reads totals. Check the usage after Phase 13.
+- The free plan’s daily reads are shared by everyone using the app. A shared board is read only while it is open; Home asks the server for counts, which cost one or two reads for each board. Check the usage after Phase 13.
 - Google sign-in must be published, not in “Testing”, or friends can’t sign in.
 
 **Not in these phases:** comments, chat, public profiles, followers.
@@ -466,7 +471,7 @@ Phases 1–6 are built. Added since, outside the phases: pin to top, a weekly re
    - Check: pick it in Settings on the iPhone; snow falls, the lights fill as links are ticked, and finishing a board says “Ho ho ho!”. With Reduce Motion on, nothing moves. The other themes look the same as before.
 12. **Friends.** (Built.) Profile, invitation link and the friends list. See “Friends”.
    - Check: a second account accepts the link and both see each other; the link doesn’t work a second time; no email or Google photo shows anywhere.
-13. **Boards together.** Invitations, adding links together, and leaving. The 10-person limit is tested against the security rules.
+13. **Boards together.** (Built.) Invitations, adding links together, and leaving. The 10-person limit is tested against the security rules.
    - Check: both accounts add a link and each sees the other’s; an 11th person is refused; someone not invited can’t open the board; my other boards stay private.
 14. **Done together.** Ticks for each person, the celebration and the weekly streak.
    - Check: one account ticks a link and the other sees who finished it, with its own tick still open; when both have ticked, both get the celebration.
