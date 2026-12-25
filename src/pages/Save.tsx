@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { IconCheck, IconClose, IconPlus } from '../components/Icons'
+import GroupBadge from '../components/GroupIcon'
+import { IconCheck, IconClose, IconPeople, IconPlus } from '../components/Icons'
 import BoardKindPicker from '../components/BoardKindPicker'
 import { BoardPicker, GroupChoicePicker, useResolveGroup, type GroupChoice } from '../components/GroupPickers'
 import SourceIcon from '../components/SourceIcon'
@@ -12,6 +13,7 @@ import { formatDayMonth } from '../lib/dates'
 import { OTHER_ID, groupOf } from '../lib/groups'
 import { cleanSharedTitle, detectSource, extractUrl, linkKey, normalizeUrl, shortUrl } from '../lib/links'
 import { leaveDrop } from '../lib/motion'
+import { sharedPath, togetherRows } from '../lib/together'
 import { suggestTags, tagKey } from '../lib/tags'
 import { isStandalone } from '../lib/standalone'
 import { SOURCE_LABEL, type Board, type BoardKind } from '../lib/types'
@@ -62,7 +64,8 @@ export default function Save() {
 
   const board = boards.find((b) => b.id === boardId)
   const group = groupOf(board, groups)
-  const destination = board ? (board.together ? `Together › ${board.name}` : group ? `${group.name} › ${board.name}` : board.name) : ''
+  const sharedGroup = together.groups.find((g) => g.id === board?.together?.groupId)
+  const destination = board ? (board.together ? `${sharedGroup?.name ?? 'Together'} › ${board.name}` : group ? `${group.name} › ${board.name}` : board.name) : ''
   const suggested = suggestTags(title, board?.tags ?? []).filter((t) => !(tagKey(t.name) in tagChoice)).map((t) => t.id)
   const tagIds = (board?.tags ?? []).filter((t) => tagChoice[tagKey(t.name)] ?? suggested.includes(t.id)).map((t) => t.id)
   const chooseTag = (name: string, on: boolean) => setTagChoice((c) => ({ ...c, [tagKey(name)]: on }))
@@ -87,12 +90,14 @@ export default function Save() {
     let current = true
     const timer = window.setTimeout(() => {
       const at = checkKey.indexOf(' ')
-      isOnBoard(checkKey.slice(0, at), checkKey.slice(at + 1)).then((yes) => current && yes && setOnBoard(checkKey), console.warn)
+      const target = together.boards.find((b) => b.id === checkKey.slice(0, at))
+      if (target) isOnBoard(target, checkKey.slice(at + 1)).then((yes) => current && yes && setOnBoard(checkKey), console.warn)
     }, 400)
     return () => {
       current = false
       window.clearTimeout(timer)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [checkKey])
   const sharedDuplicate = !!checkKey && onBoard === checkKey
 
@@ -146,7 +151,7 @@ export default function Save() {
     showToast(`Saved to ${destination}`)
     leaveDrop({
       title: title.trim() || shortUrl(normalized),
-      to: board.together ? '/together' : groups.length ? `/group/${group?.id ?? OTHER_ID}` : `/board/${board.id}`,
+      to: board.together ? (sharedGroup ? sharedPath(sharedGroup.id, true) : '/together') : groups.length ? `/group/${group?.id ?? OTHER_ID}` : `/board/${board.id}`,
       todo: !isCollection(board),
     })
     navigate('/', { replace: true })
@@ -266,7 +271,10 @@ export default function Save() {
           <BoardPicker
             boards={ownBoards}
             groups={groups}
-            together={together.boards}
+            together={[
+              ...togetherRows(together).map(({ group: g, stats }) => ({ key: g.id, name: g.name, badge: <GroupBadge group={g} size={20} />, boards: stats.boards })),
+              { key: 'together', name: 'Together', badge: <IconPeople size={16} />, boards: together.singles },
+            ]}
             value={boardId}
             onChange={setBoardId}
             after={

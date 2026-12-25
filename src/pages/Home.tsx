@@ -19,7 +19,7 @@ import { groupRows } from '../lib/groups'
 import { clearDrop, markArrived, peekDrop, playDrop, useArrive } from '../lib/motion'
 import { savedPerDay, searchItems } from '../lib/stats'
 import { tagsOf } from '../lib/tags'
-import { togetherStats } from '../lib/together'
+import { togetherRows, togetherStats } from '../lib/together'
 import { toggleTheme } from '../lib/theme'
 import type { Item } from '../lib/types'
 
@@ -67,6 +67,7 @@ export default function Home() {
   const together = useTogether()
   useTogetherCounts()
   const shared = togetherStats(together.boards, together.counts)
+  const singles = togetherStats(together.singles, together.counts)
   const todo = tracked.filter((i) => !i.done).length + shared.todo
   const weekStart = startOfWeek()
   const doneThisWeek = tracked.filter((i) => i.done && i.doneAt && i.doneAt >= weekStart).length + shared.boards.reduce((n, b) => n + (together.counts[b.id]?.doneThisWeek ?? 0), 0)
@@ -103,14 +104,17 @@ export default function Home() {
 
   const list = useArrive<HTMLElement>('home', dataReady && boards.length > 0 && !drop)
 
-  const togetherRow = shared.boards.length > 0 && (
+  const sharedGroups = togetherRows(together).map(({ group, ...row }) => (
+    <GroupRow key={group.id} group={group} together={group.together} {...row} landing={drop?.to === row.to && (drop.todo || !row.stats.tracksDone)} />
+  ))
+  const togetherRow = singles.boards.length > 0 && (
     <GroupRow
       group={{ id: 'together', name: 'Together', icon: null }}
-      stats={shared}
+      stats={singles}
       to="/together"
       badge={<IconPeople size={24} />}
-      pending={shared.boards.some((b) => !together.counts[b.id])}
-      landing={drop?.to === '/together' && (drop.todo || !shared.tracksDone)}
+      pending={singles.boards.some((b) => !together.counts[b.id])}
+      landing={drop?.to === '/together' && (drop.todo || !singles.tracksDone)}
     />
   )
 
@@ -209,7 +213,7 @@ export default function Home() {
                   <div className="section-head">
                     <h2 className="section-title">Groups</h2>
                     <span className="muted small-13">
-                      {groups.length} {groups.length === 1 ? 'group' : 'groups'}
+                      {groups.length + sharedGroups.length} {groups.length + sharedGroups.length === 1 ? 'group' : 'groups'}
                     </span>
                   </div>
                   <section ref={list} aria-label="Groups" className="group-list">
@@ -220,6 +224,7 @@ export default function Home() {
                         landing={drop?.to === `/group/${row.group.id}` && (drop.todo || !row.stats.tracksDone)}
                       />
                     ))}
+                    {sharedGroups}
                     {togetherRow}
                     <button type="button" className="group-row-new" onClick={() => setCreatingGroup(true)}>
                       <IconPlus size={18} /> New group
@@ -244,6 +249,7 @@ export default function Home() {
                     ))}
                     <NewBoardTile onClick={() => setCreating(true)} />
                   </section>
+                  {sharedGroups}
                   {togetherRow}
                 </>
               )}
@@ -254,7 +260,7 @@ export default function Home() {
                 </button>
               )}
 
-              {dataReady && boards.length === 0 && shared.boards.length === 0 && (
+              {dataReady && boards.length === 0 && shared.boards.length === 0 && sharedGroups.length === 0 && (
                 <EmptyState title="Start with a board">
                   Boards hold your links, like “Recipes” or “Japan trip”. Create one, then save a link with the + tab.
                 </EmptyState>

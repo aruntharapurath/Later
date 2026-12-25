@@ -419,9 +419,15 @@ Friends, not followers: both people agree, and nothing is public. Friends make b
 
 **Groups together (Phase 15)**
 
-- If inviting people one by one is a chore, consider one link for several people here.
-- The same for a whole group: one invitation covers all its boards, now and later. **Up to 10 people**, counted the same way.
-- Members see every board in the group, so a private board can’t be put in it. A copy can.
+- “New group together” starts an empty group, or a copy of one of my groups with its boards and links (without notes, unless I include them). My original stays private.
+- One invitation covers every board in it, now and later. **Up to 10 people**, counted and invited the same way as for a board: from my friends, or with a link that works for one person.
+- The invitation shows the group’s name and how many boards it has. Their links show only after joining.
+- **On Home** a group together is a row of its own among my groups, with the characters of the people in it. The Together row is only for single boards. The side menu and the save screen list it the same way.
+- Every member can add a board, empty or as a copy of one of their own. Whoever made a board, and the group’s owner, can rename it, delete it and delete any link on it.
+- The owner names the group, picks its icon, invites and removes people, hands it over or deletes it with all its boards.
+- Everyone sees every board in the group, so a private board, or one shared with other people, can’t be moved in. A copy of my own board can.
+- Ticks, “Everyone finished” and the weekly streak work per board, as in Phase 14.
+- Leaving is leaving the whole group. My boards and links stay.
 
 **Data** (all at the top level, outside `users/{uid}`)
 
@@ -430,10 +436,11 @@ Friends, not followers: both people agree, and nothing is public. Friends make b
 | `profiles/{uid}` | name, character | Me and my friends |
 | `friends/{uidA_uidB}` | both account ids, since | Those two |
 | `invites/{id}` | who sent it, name, character, expiry | Anyone with the link, signed in or not; nobody can list them, except I can list my own |
-| `together/{id}` | `type` (`board` or `group`), name, kind, tags, `ownerId`, `memberIds`, `invitedIds`, `linkIds` (invitation links not used yet), `joined` (account id → time), each person’s name and character | Members and people invited |
+| `together/{id}` | `type` (`board` or `group`), name, kind and tags (a board) or icon (a group), `ownerId`, `memberIds`, `invitedIds`, `linkIds` (invitation links not used yet), `joined` (account id → time), each person’s name and character | Members and people invited |
+| `together/{id}/boards` | Groups only: each board’s name, kind, tags, `createdBy`, `createdAt`. Its links are in `items` below it | Members; people invited can see the boards, not the links |
 | `together/{id}/items` | As for my own, plus `addedBy` and `doneBy` (account id → time) in place of `done` and `doneAt`, and `everyone` (who was on the board when all of them had finished it) | Members |
 
-- A board’s invitation link is an `invites/{id}` that also holds the board’s id and name.
+- An invitation link to a board or group is an `invites/{id}` that also holds its id and name, and `boardType` for a group.
 - Rules: `memberIds`, `invitedIds` and `linkIds` hold 10 at most between them; people can only add or remove themselves, except the owner; in `doneBy` each person can change only their own entry; `everyone` can only be the current members, once all of them have ticked.
 - What I opened and when is kept in my own account (`users/{uid}/opened/{boardId}`), not in the shared data.
 
@@ -480,7 +487,7 @@ Phases 1–6 are built. Added since, outside the phases: pin to top, a weekly re
    - Check: both accounts add a link and each sees the other’s; an 11th person is refused; someone not invited can’t open the board; my other boards stay private.
 14. **Done together.** (Built.) Ticks for each person, the celebration and the weekly streak.
    - Check: one account ticks a link and the other sees who finished it, with its own tick still open; when both have ticked, both get the celebration.
-15. **Groups together.** The same for a group and all its boards.
+15. **Groups together.** (Built.) The same for a group and all its boards.
    - Check: a board added to the group later appears for everyone in it.
 
 ## Setup and working with Claude Code

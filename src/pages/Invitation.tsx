@@ -6,9 +6,10 @@ import LaterMark from '../components/LaterMark'
 import ProfileForm from '../components/ProfileForm'
 import { acceptInvite, loadInvite, saveProfile, useFriends } from '../data/friends'
 import { useStore } from '../data/store'
-import { joinBoard, useTogether } from '../data/together'
+import { join, useTogether } from '../data/together'
 import { useSignIn } from '../data/useSignIn'
 import type { OpenedInvite } from '../lib/friends'
+import { sharedPath } from '../lib/together'
 
 // Set when Accept was tapped before signing in, which can leave the page. Kept out of the address on
 // purpose: a link must never be able to accept by itself.
@@ -62,7 +63,8 @@ export default function InvitationPage({ id }: { id: string }) {
   const mine = !!uid && invite?.ownerId === uid
   const already = friends?.find((f) => f.uid === invite?.ownerId)
   const board = invite?.board
-  const onBoard = !!board && together.boards.some((b) => b.id === board.id)
+  const onBoard = !!board && [...together.singles, ...together.groups].some((s) => s.id === board.id)
+  const word = board?.group ? 'group' : 'board'
   // A link to a board still has a use for someone who is already a friend.
   const nothingToDo = board ? onBoard : !!already
   const open = state === 'ready' && !!invite && !invite.expired && !mine && !nothingToDo
@@ -78,10 +80,10 @@ export default function InvitationPage({ id }: { id: string }) {
     try {
       if (board && together.invitations.some((b) => b.id === board.id)) {
         // Invited by name as well: that place is already theirs, and the link stays free.
-        await joinBoard(board.id, uid, profile)
-        navigate(`/together/${board.id}`, { replace: true })
+        await join(board.id, uid, profile)
+        navigate(sharedPath(board.id, board.group), { replace: true })
       } else if (await acceptInvite(uid, id, profile, !!already)) {
-        navigate(board ? `/together/${board.id}` : '/friends', { replace: true })
+        navigate(board ? sharedPath(board.id, board.group) : '/friends', { replace: true })
         showToast(board ? `You joined ${board.name}` : `You and ${invite.name} are friends now`)
       } else setState('gone')
     } catch (err) {
@@ -159,10 +161,10 @@ export default function InvitationPage({ id }: { id: string }) {
     )
   if (onBoard)
     return page(
-      <EmptyState title={`You’re already on ${board.name}`}>
+      <EmptyState title={`You’re already ${board.group ? 'in' : 'on'} ${board.name}`}>
         The link still works for someone else.
-        <Link to={`/together/${board.id}`} className="btn knob">
-          Open the board
+        <Link to={sharedPath(board.id, board.group)} className="btn knob">
+          Open the {word}
         </Link>
       </EmptyState>,
     )
@@ -191,7 +193,7 @@ export default function InvitationPage({ id }: { id: string }) {
       <Character who={invite.character} size={136} />
       <h1 className="invitation-title">{board ? `${invite.name} invited you to ${board.name}` : `${invite.name} wants to be friends`}</h1>
       <p className="muted">Later keeps the reels, videos and links you want to come back to.{' '}
-        {board ? `Join to add links to this board together${already ? '' : ` and become friends with ${invite.name}`}. Others on it see your name and character.` : 'Friends see only your name and character.'}
+        {board ? `Join to ${board.group ? 'fill all the boards in this group together' : 'add links to this board together'}${already ? '' : ` and become friends with ${invite.name}`}. Others ${board.group ? 'in' : 'on'} it see your name and character.` : 'Friends see only your name and character.'}
       </p>
       {(error || (message && !uid) || failed) && <p className="form-error">{error ?? (failed ? 'Could not load your account. Please try again later.' : message)}</p>}
       <button type="button" className="btn btn-big ink" disabled={working} onClick={tapAccept}>

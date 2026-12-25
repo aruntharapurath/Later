@@ -3,6 +3,7 @@ import { useStore } from '../data/store'
 import { isCollection } from '../lib/boards'
 import { shortUrl } from '../lib/links'
 import { tagKey, tagsOf } from '../lib/tags'
+import { manages } from '../lib/together'
 import type { Item } from '../lib/types'
 import { BoardPicker } from './GroupPickers'
 import { IconPin, IconTrash } from './Icons'
@@ -24,7 +25,7 @@ export default function ItemSheet({ item, onClose }: { item: Item; onClose: () =
 
   // On a board together: no pins or moving, and deleting is for everyone, so it asks first.
   const together = board?.together
-  const mayDelete = !together || item.addedBy === user?.uid || together.ownerId === user?.uid
+  const mayDelete = !together || item.addedBy === user?.uid || manages(together, user?.uid)
   const [deleting, setDeleting] = useState(false)
 
   const canPin = !together && (!item.done || isCollection(boards.find((b) => b.id === item.boardId)))

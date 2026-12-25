@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useMatch, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import BoardFormSheet from '../components/BoardFormSheet'
 import DeleteBoardSheet from '../components/DeleteBoardSheet'
@@ -16,14 +16,15 @@ import TagsSheet from '../components/TagsSheet'
 import { DeleteTogetherSheet, EditTogetherSheet, LeaveSheet, PeopleSheet } from '../components/TogetherSheets'
 import { useStore } from '../data/store'
 import { useTogether } from '../data/together'
-import { isCollection } from '../lib/boards'
+import { isCollection, linkCount } from '../lib/boards'
 import { readBoardView, saveBoardView, type BoardSort, type BoardView } from '../lib/boardView'
 import { OTHER, groupOf } from '../lib/groups'
 import { useArrive } from '../lib/motion'
+import { useMoment } from '../lib/useMoment'
 import { sortByOpens, sortForBoard } from '../lib/stats'
 import { tagsByUse, tagsOf } from '../lib/tags'
 import { isChristmas } from '../lib/theme'
-import type { TogetherBoard } from '../lib/together'
+import { manages, sharedPath, type TogetherBoard } from '../lib/together'
 import type { Source } from '../lib/types'
 
 type Filter = 'all' | Source
@@ -44,16 +45,6 @@ const SORTS: { value: BoardSort; label: string }[] = [
   { value: 'newest', label: 'Newest' },
   { value: 'opened', label: 'Most opened' },
 ]
-
-/** A board you just joined can take a moment to arrive. */
-function useMoment(): boolean {
-  const [over, setOver] = useState(false)
-  useEffect(() => {
-    const timer = window.setTimeout(() => setOver(true), 2500)
-    return () => window.clearTimeout(timer)
-  }, [])
-  return over
-}
 
 function NoBoard({ together }: { together: boolean }) {
   const { ready } = useTogether()
@@ -88,6 +79,7 @@ export default function BoardPage() {
   const navigate = useNavigate()
   const { user, boards, groups, items, dataReady } = useStore()
   const inTogether = !!useMatch('/together/:id')
+  const { groups: sharedGroups } = useTogether()
   const [tab, setTab] = useState<'todo' | 'done'>(params.get('show') === 'done' ? 'done' : 'todo')
   const [filter, setFilter] = useState<Filter>('all')
   const [tagId, setTagId] = useState<string | null>(null)
@@ -137,9 +129,11 @@ export default function BoardPage() {
 
   // With groups in use, a board outside them is reached through "Other". Without any, straight from Home.
   const shared = board.together ? (board as TogetherBoard) : null
-  const owner = shared?.together.ownerId === user?.uid
+  // A board in a group has the group's people, so inviting and leaving happen there.
+  const sharedGroup = sharedGroups.find((g) => g.id === shared?.together.groupId)
+  const owner = !!shared && manages(shared.together, user?.uid)
   const group = shared ? undefined : (groupOf(board, groups) ?? (groups.length ? OTHER : undefined))
-  const backTo = shared ? '/together' : group ? `/group/${group.id}` : '/'
+  const backTo = shared ? (sharedGroup ? sharedPath(sharedGroup.id, true) : '/together') : group ? `/group/${group.id}` : '/'
 
   const filterLabel = filter === 'all' ? 'All sources' : FILTERS.find((f) => f.value === filter)!.label
 
@@ -177,7 +171,7 @@ export default function BoardPage() {
   return (
     <main className="screen">
       <div className="topbar">
-        <PageLink kind="close" to={backTo} className="round-btn knob" aria-label={shared ? 'Back to Together' : group ? `Back to ${group.name}` : 'Back to Home'}>
+        <PageLink kind="close" to={backTo} className="round-btn knob" aria-label={shared ? `Back to ${sharedGroup?.name ?? 'Together'}` : group ? `Back to ${group.name}` : 'Back to Home'}>
           <IconBack size={20} />
         </PageLink>
         <div className="topbar-end">
@@ -218,7 +212,7 @@ export default function BoardPage() {
                       Share board
                     </button>
                   )}
-                  {shared && (
+                  {shared && !sharedGroup && (
                     <button role="menuitem" type="button" className={owner ? undefined : 'menu-danger'} onClick={() => openSheet('leave')}>
                       Leave board
                     </button>
@@ -241,9 +235,9 @@ export default function BoardPage() {
             {group && <GroupBadge group={group} size={22} />}
             {shared ? (
               <>
-                <IconPeople size={18} />
+                {sharedGroup ? <GroupBadge group={sharedGroup} size={22} /> : <IconPeople size={18} />}
                 <PageLink kind="close" to={backTo} className="kicker-link">
-                  Together
+                  {sharedGroup?.name ?? 'Together'}
                 </PageLink>
                 <span aria-hidden="true">›</span> Board
               </>
@@ -383,10 +377,10 @@ export default function BoardPage() {
       </section>
 
       {shared && sheet === 'edit' && <EditTogetherSheet board={shared} onClose={() => setSheet(null)} />}
-      {shared && sheet === 'people' && <PeopleSheet board={shared} onClose={() => setSheet(null)} />}
-      {shared && sheet === 'leave' && <LeaveSheet board={shared} onClose={() => setSheet(null)} onLeft={() => navigate(backTo, { replace: true })} />}
+      {shared && sheet === 'people' && <PeopleSheet shared={sharedGroup ?? shared} onClose={() => setSheet(null)} />}
+      {shared && sheet === 'leave' && <LeaveSheet shared={shared} onClose={() => setSheet(null)} onLeft={() => navigate(backTo, { replace: true })} />}
       {shared && sheet === 'delete' && (
-        <DeleteTogetherSheet board={shared} links={boardItems.length} onClose={() => setSheet(null)} onDeleted={() => navigate(backTo, { replace: true })} />
+        <DeleteTogetherSheet shared={shared} inside={boardItems.length ? linkCount(boardItems.length) : null} onClose={() => setSheet(null)} onDeleted={() => navigate(backTo, { replace: true })} />
       )}
       {!shared && sheet === 'edit' && <BoardFormSheet board={board} onClose={() => setSheet(null)} />}
       {sheet === 'tags' && <TagsSheet board={board} onClose={() => setSheet(null)} />}

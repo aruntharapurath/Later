@@ -11,9 +11,9 @@ interface Places {
 
 export default function TabBar() {
   const { pathname } = useLocation()
-  const boardId = pathname.match(/^\/(?:board|together)\/([^/]+)/)?.[1]
+  const boardId = pathname.match(/^\/(?:board|together)\/([^/]+)$/)?.[1]
   const tabs = [
-    { to: '/', label: 'Home', Icon: IconHome, active: pathname === '/' || !!boardId || pathname === '/together' || pathname.startsWith('/group/') },
+    { to: '/', label: 'Home', Icon: IconHome, active: pathname === '/' || !!boardId || pathname.startsWith('/together') || pathname.startsWith('/group/') },
     { to: '/calendar', label: 'Calendar', Icon: IconCalendar, active: pathname.startsWith('/calendar') },
     { to: boardId ? `/save?board=${boardId}` : '/save', label: 'Add link', Icon: IconPlus, active: pathname.startsWith('/save') },
     { to: '/friends', label: 'Friends', Icon: IconFriend, active: pathname.startsWith('/friends') },

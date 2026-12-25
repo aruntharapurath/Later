@@ -16,7 +16,7 @@ export default function FriendsPage() {
   const uid = user?.uid
   const { profile, friends, invites, failed } = useFriends(uid)
   const together = useTogether()
-  const boardIds = [...together.boards, ...together.invitations].map((b) => b.id)
+  const boardIds = [...together.singles, ...together.groups, ...together.invitations].map((b) => b.id)
   const [editing, setEditing] = useState(false)
   const [inviting, setInviting] = useState<string | null>(null)
   const [removing, setRemoving] = useState<Friend | null>(null)
@@ -82,14 +82,14 @@ export default function FriendsPage() {
           <IconPeople size={22} />
         </span>
         <span className="friend-text">
-          <span className="friend-name">Boards together</span>
-          <span className="muted small-13">Fill a board with friends</span>
+          <span className="friend-name">Boards and groups together</span>
+          <span className="muted small-13">Fill them with friends</span>
         </span>
         <IconForward size={20} />
       </Link>
 
       {friends!.length === 0 ? (
-        <EmptyState title="No friends here yet">Invite someone with a link, then make boards together.</EmptyState>
+        <EmptyState title="No friends here yet">Invite someone with a link, then make boards and groups together.</EmptyState>
       ) : (
         <>
           <h2 className="section-title">{friends!.length === 1 ? '1 friend' : `${friends!.length} friends`}</h2>
@@ -151,10 +151,10 @@ export default function FriendsPage() {
           />
         </Sheet>
       )}
-      {inviting && <InviteSheet inviteId={inviting} me={profile} boardName={invites.find((i) => i.id === inviting)?.board?.name} accepted={friends!.find((f) => f.inviteId === inviting)} onClose={() => setInviting(null)} />}
+      {inviting && <InviteSheet inviteId={inviting} me={profile} to={invites.find((i) => i.id === inviting)?.board ?? undefined} accepted={friends!.find((f) => f.inviteId === inviting)} onClose={() => setInviting(null)} />}
       {removing && (
         <Sheet title={`Remove ${removing.name}?`} onClose={() => setRemoving(null)}>
-          <p className="muted">You disappear from each other’s friends. They aren’t told. Boards you’re both on don’t change. To be friends again, one of you sends a new invitation.</p>
+          <p className="muted">You disappear from each other’s friends. They aren’t told. Boards and groups you share don’t change. To be friends again, one of you sends a new invitation.</p>
           <div className="sheet-actions">
             <button type="button" className="btn knob" onClick={() => setRemoving(null)}>
               Cancel

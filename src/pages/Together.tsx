@@ -3,50 +3,30 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import BoardInvitations from '../components/BoardInvitations'
 import { NewBoardTile } from '../components/BoardTile'
 import EmptyState from '../components/EmptyState'
-import Faces from '../components/Faces'
-import { IconArrow, IconBack, IconPeople } from '../components/Icons'
+import GroupRow from '../components/GroupRow'
+import { IconBack, IconPeople, IconPlus } from '../components/Icons'
 import PageLink from '../components/PageLink'
-import { NewTogetherSheet } from '../components/TogetherSheets'
-import Track from '../components/Track'
+import { NewTogetherGroupSheet, NewTogetherSheet } from '../components/TogetherSheets'
+import TogetherTile from '../components/TogetherTile'
 import { useTogether, useTogetherCounts } from '../data/together'
-import { isCollection } from '../lib/boards'
 import { useArrive } from '../lib/motion'
-import { togetherStats, type Counts, type TogetherBoard } from '../lib/together'
+import { sharedPath, togetherRows, togetherStats } from '../lib/together'
 
-function Tile({ board, counts }: { board: TogetherBoard; counts: Counts | undefined }) {
-  const collection = isCollection(board)
-  const n = counts ? (collection ? counts.total : counts.total - counts.done) : null
-  return (
-    <PageLink kind="open" to={`/together/${board.id}`} className="board-tile raise">
-      <span className="tile-top">
-        <span className="tile-name">{board.name}</span>
-        <span className="well tile-arrow" aria-hidden="true">
-          <IconArrow size={14} />
-        </span>
-      </span>
-      <Faces together={board.together} size={26} />
-      <span className="tile-count">
-        <span className="num tile-number">{n ?? '–'}</span>
-        <span className="muted small">{!collection ? 'to do' : n === 1 ? 'link' : 'links'}</span>
-      </span>
-      {!collection && counts && <Track pct={counts.total ? (counts.done / counts.total) * 100 : 0} label={`${counts.done} of ${counts.total} done`} />}
-    </PageLink>
-  )
-}
-
-/** The boards made with friends (/together). Looks like a group. */
+/** The single boards made with friends, like a group, and the groups made with them (/together). */
 export default function TogetherPage() {
-  const { boards, counts, ready } = useTogether()
+  const together = useTogether()
+  const { singles: boards, counts, ready } = together
   useTogetherCounts()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const [creating, setCreating] = useState(params.get('new') === '1')
+  const [creating, setCreating] = useState<'board' | 'group' | null>(params.get('new') === '1' ? 'board' : params.get('new') === 'group' ? 'group' : null)
   const grid = useArrive<HTMLElement>('together', ready)
   const stats = togetherStats(boards, counts)
+  const groups = togetherRows(together)
   const n = stats.tracksDone ? stats.todo : stats.links
 
   const close = () => {
-    setCreating(false)
+    setCreating(null)
     if (params.has('new')) setParams({}, { replace: true })
   }
 
@@ -74,17 +54,33 @@ export default function TogetherPage() {
 
       <BoardInvitations />
 
+      {groups.length > 0 && (
+        <>
+          <h2 className="section-title">Groups</h2>
+          <section aria-label="Groups together" className="group-list">
+            {groups.map(({ group, ...row }) => (
+              <GroupRow key={group.id} group={group} together={group.together} {...row} />
+            ))}
+          </section>
+          <h2 className="section-title">Boards</h2>
+        </>
+      )}
+
       <section ref={grid} aria-label="Boards together" className="board-grid">
         {boards.map((b) => (
-          <Tile key={b.id} board={b} counts={counts[b.id]} />
+          <TogetherTile key={b.id} board={b} counts={counts[b.id]} />
         ))}
-        <NewBoardTile onClick={() => setCreating(true)} />
+        <NewBoardTile onClick={() => setCreating('board')} />
       </section>
 
-      {ready && boards.length === 0 && (
+      {ready && boards.length === 0 && groups.length === 0 && (
         <EmptyState title="No boards together yet">Make one and invite friends. Everyone adds links, and each ticks off their own.</EmptyState>
       )}
-      {creating && <NewTogetherSheet onClose={close} onCreated={(id) => navigate(`/together/${id}`, { replace: params.has('new') })} />}
+      <button type="button" className="group-row-new" onClick={() => setCreating('group')}>
+        <IconPlus size={18} /> New group together
+      </button>
+      {creating === 'group' && <NewTogetherGroupSheet onClose={close} onCreated={(id) => navigate(sharedPath(id, true), { replace: params.has('new') })} />}
+      {creating === 'board' && <NewTogetherSheet onClose={close} onCreated={(id) => navigate(`/together/${id}`, { replace: params.has('new') })} />}
     </main>
   )
 }

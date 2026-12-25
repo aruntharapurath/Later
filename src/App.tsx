@@ -19,6 +19,7 @@ import Settings from './pages/Settings'
 import SharedPage from './pages/Shared'
 import SignIn from './pages/SignIn'
 import TogetherPage from './pages/Together'
+import TogetherGroupPage from './pages/TogetherGroup'
 
 export default function App() {
   const { status } = useStore()
@@ -71,6 +72,7 @@ export default function App() {
           <Route path="/board/:id" element={<BoardPage />} />
           <Route path="/together" element={<TogetherPage />} />
           <Route path="/together/:id" element={<BoardPage key={together?.params.id} />} />
+          <Route path="/together/group/:id" element={<TogetherGroupPage />} />
           <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/save" element={<Save />} />
           <Route path="/settings" element={<Settings />} />

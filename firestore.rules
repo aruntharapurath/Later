@@ -80,7 +80,8 @@ service cloud.firestore {
       function boardAgrees() {
         let invite = request.resource.data;
         let board = getAfter(togetherPath(invite.boardId)).data;
-        return board.ownerId == request.auth.uid && inviteId in board.linkIds && board.name == invite.boardName;
+        return board.ownerId == request.auth.uid && inviteId in board.linkIds && board.name == invite.boardName
+          && board.type == invite.get('boardType', 'board');
       }
       function joinedWithIt() {
         let board = getAfter(togetherPath(resource.data.boardId)).data;
@@ -89,8 +90,8 @@ service cloud.firestore {
       allow get: if true;
       allow list: if signedIn() && resource.data.ownerId == request.auth.uid;
       allow create: if signedIn() && inviteId.size() >= 20
-        && request.resource.data.keys().hasOnly(['ownerId', 'name', 'character', 'createdAt', 'boardId', 'boardName'])
-        && (!request.resource.data.keys().hasAny(['boardId', 'boardName']) || boardAgrees())
+        && request.resource.data.keys().hasOnly(['ownerId', 'name', 'character', 'createdAt', 'boardId', 'boardName', 'boardType'])
+        && (!request.resource.data.keys().hasAny(['boardId', 'boardName', 'boardType']) || boardAgrees())
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.createdAt == request.time
         && looksLikeOwner();
@@ -145,13 +146,17 @@ service cloud.firestore {
       function asInProfile(uid) {
         return next().people[uid] == getAfter(profilePath(uid)).data;
       }
+      function named(b) {
+        return b.name is string && b.name.size() > 0 && b.name.size() <= 40;
+      }
+      function boardLike(b) {
+        return named(b) && b.kind in ['todo', 'collection'] && b.tags is list && b.tags.size() <= 200;
+      }
       function valid() {
         let b = next();
-        return b.keys().hasOnly(['type', 'name', 'kind', 'tags', 'ownerId', 'memberIds', 'invitedIds', 'linkIds', 'lastLink', 'joined', 'people', 'createdAt'])
-          && b.type == 'board'
-          && b.name is string && b.name.size() > 0 && b.name.size() <= 40
-          && b.kind in ['todo', 'collection']
-          && b.tags is list && b.tags.size() <= 200
+        return b.keys().hasOnly(['type', 'name', 'kind', 'tags', 'icon', 'ownerId', 'memberIds', 'invitedIds', 'linkIds', 'lastLink', 'joined', 'people', 'createdAt'])
+          && ((b.type == 'board' && !('icon' in b) && boardLike(b))
+            || (b.type == 'group' && !b.keys().hasAny(['kind', 'tags']) && named(b) && (b.icon == null || (b.icon is string && b.icon.size() <= 20))))
           && b.memberIds is list && b.invitedIds is list && b.linkIds is list
           && b.memberIds.size() + b.invitedIds.size() + b.linkIds.size() <= 10
           && b.ownerId in b.memberIds
@@ -160,7 +165,7 @@ service cloud.firestore {
       }
 
       function ownerEdits() {
-        return changesOnly(['name', 'kind']);
+        return changesOnly(['name', 'kind', 'icon']);
       }
       function ownerInvites() {
         let friend = next().invitedIds[next().invitedIds.size() - 1];
@@ -236,42 +241,68 @@ service cloud.firestore {
         || changesOwnName() || joinsWhenInvited() || joinsWithLink() || leavesOrDeclines());
       allow delete: if signedIn() && resource.data.ownerId == me();
 
-      // The links on it, for members only.
+      /* Links, the same on a board and on a board in a group. */
+      function validItem() {
+        let i = next();
+        return i.keys().hasOnly(['url', 'source', 'title', 'note', 'tagIds', 'addedBy', 'doneBy', 'everyone', 'createdAt', 'updatedAt'])
+          && i.url is string && i.url.size() <= 4000 && i.url.matches('^https?://.*')
+          && i.source in ['instagram', 'youtube', 'youtube_short', 'other']
+          && i.title is string && i.title.size() <= 200
+          && i.note is string && i.note.size() <= 2000
+          && i.tagIds is list && i.tagIds.size() <= 200
+          && i.createdAt is timestamp && i.updatedAt == request.time;
+      }
+      function newItem() {
+        return validItem() && next().addedBy == me() && next().doneBy == {} && !('everyone' in next());
+      }
+      // Everyone ticks only for themselves.
+      function ownTick() {
+        let done = next().doneBy;
+        return done.diff(was().doneBy).affectedKeys().hasOnly([me()])
+          && (!(me() in done) || (done[me()] is timestamp && done[me()] <= request.time));
+      }
+      // That everyone finished it: all the members, and only once they all have.
+      function everyoneDid(members) {
+        return !('everyone' in next().diff(was()).affectedKeys())
+          || (next().everyone == members && members.size() > 1 && next().doneBy.keys().hasAll(members));
+      }
+      function changesItem(members) {
+        return validItem() && changesOnly(['title', 'note', 'tagIds', 'doneBy', 'everyone', 'updatedAt']) && ownTick() && everyoneDid(members);
+      }
+      /* The board or group everything below belongs to. */
+      function place() {
+        return get(togetherPath(boardId)).data;
+      }
+
+      // The links on a board, for members only.
       match /items/{itemId} {
-        function board() {
-          return get(togetherPath(boardId)).data;
+        allow read: if signedIn() && me() in place().memberIds;
+        allow create: if signedIn() && me() in place().memberIds && place().type == 'board' && newItem();
+        allow update: if signedIn() && me() in place().memberIds && changesItem(place().memberIds);
+        allow delete: if signedIn() && me() in place().memberIds && (was().addedBy == me() || place().ownerId == me());
+      }
+
+      // The boards in a group. Whoever is in the group is on all of them.
+      match /boards/{innerId} {
+        function validInner() {
+          return next().keys().hasOnly(['name', 'kind', 'tags', 'createdBy', 'createdAt']) && boardLike(next()) && next().createdAt is timestamp;
         }
-        function validItem() {
-          let i = request.resource.data;
-          return i.keys().hasOnly(['url', 'source', 'title', 'note', 'tagIds', 'addedBy', 'doneBy', 'everyone', 'createdAt', 'updatedAt'])
-            && i.url is string && i.url.size() <= 4000 && i.url.matches('^https?://.*')
-            && i.source in ['instagram', 'youtube', 'youtube_short', 'other']
-            && i.title is string && i.title.size() <= 200
-            && i.note is string && i.note.size() <= 2000
-            && i.tagIds is list && i.tagIds.size() <= 200
-            && i.createdAt is timestamp && i.updatedAt == request.time;
+        function innerPath() {
+          return /databases/$(database)/documents/together/$(boardId)/boards/$(innerId);
         }
-        // Everyone ticks only for themselves.
-        function ownTick() {
-          let done = request.resource.data.doneBy;
-          return done.diff(resource.data.doneBy).affectedKeys().hasOnly([me()])
-            && (!(me() in done) || (done[me()] is timestamp && done[me()] <= request.time));
+        allow read: if signedIn() && (me() in place().memberIds || me() in place().invitedIds);
+        allow create: if signedIn() && me() in place().memberIds && place().type == 'group' && validInner() && next().createdBy == me();
+        allow update: if signedIn() && me() in place().memberIds && validInner()
+          && (changesOnly(['tags']) || (changesOnly(['name', 'kind']) && (was().createdBy == me() || place().ownerId == me())));
+        allow delete: if signedIn() && me() in place().memberIds && (was().createdBy == me() || place().ownerId == me());
+
+        match /items/{itemId} {
+          allow read: if signedIn() && me() in place().memberIds;
+          allow create: if signedIn() && me() in place().memberIds && exists(innerPath()) && newItem();
+          allow update: if signedIn() && me() in place().memberIds && changesItem(place().memberIds);
+          allow delete: if signedIn() && me() in place().memberIds
+            && (was().addedBy == me() || place().ownerId == me() || get(innerPath()).data.createdBy == me());
         }
-        // That everyone finished it: all the members, and only once they all have.
-        function everyoneDid() {
-          let i = request.resource.data;
-          return !('everyone' in i.diff(resource.data).affectedKeys())
-            || (i.everyone == board().memberIds && i.everyone.size() > 1 && i.doneBy.keys().hasAll(i.everyone));
-        }
-        allow read: if signedIn() && me() in board().memberIds;
-        allow create: if signedIn() && me() in board().memberIds && validItem()
-          && request.resource.data.addedBy == me() && request.resource.data.doneBy == {}
-          && !('everyone' in request.resource.data);
-        allow update: if signedIn() && me() in board().memberIds && validItem()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'note', 'tagIds', 'doneBy', 'everyone', 'updatedAt'])
-          && ownTick() && everyoneDid();
-        allow delete: if signedIn() && me() in board().memberIds
-          && (resource.data.addedBy == me() || board().ownerId == me());
       }
     }
   }

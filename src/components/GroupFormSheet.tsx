@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { useStore } from '../data/store'
 import type { Group } from '../lib/types'
 import { GroupFields, type GroupDraft } from './GroupPickers'
@@ -44,6 +45,11 @@ export default function GroupFormSheet({
           autoFocus={!group}
         />
         {error && <p className="form-error">{error}</p>}
+        {!group && (
+          <Link to="/together?new=group" className="hint-btn">
+            Want to fill it with friends? <span className="hint-btn-cta">New group together</span>
+          </Link>
+        )}
         <div className="sheet-actions">
           <button type="button" className="btn knob" onClick={onClose}>
             Cancel

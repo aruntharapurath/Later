@@ -7,15 +7,17 @@ import Sheet from './Sheet'
 interface Props {
   inviteId: string
   me: Profile
-  /** The board the link also puts them on. */
-  boardName?: string
+  /** The board or group the link also puts them on. */
+  to?: { name: string; group: boolean }
   /** Whoever used this link while it was open here. */
   accepted?: Profile
   onClose: () => void
 }
 
 /** One invitation link, to send to one person. */
-export default function InviteSheet({ inviteId, me, boardName, accepted, onClose }: Props) {
+export default function InviteSheet({ inviteId, me, to, accepted, onClose }: Props) {
+  const boardName = to?.name
+  const word = to?.group ? 'group' : 'board'
   const [info, setInfo] = useState<string | null>(null)
   const url = inviteUrl(inviteId)
 
@@ -50,7 +52,7 @@ export default function InviteSheet({ inviteId, me, boardName, accepted, onClose
 
   return (
     <Sheet title={boardName ? `Invite to ${boardName}` : 'Invite a friend'} onClose={onClose}>
-      <p className="muted">Send this link to one person. It works once, for 7 days.{boardName && ' They join this board and become your friend.'}</p>
+      <p className="muted">Send this link to one person. It works once, for 7 days.{to && ` They join this ${word} and become your friend.`}</p>
       <div className="link-card well">
         <span className="link-card-icon knob">
           <IconLink size={18} />
@@ -67,7 +69,7 @@ export default function InviteSheet({ inviteId, me, boardName, accepted, onClose
         <Character who={me.character} />
         <span>
           <span className="toggle-label">What they will see</span>
-          <span className="muted small-13">{boardName ? 'Your name and character, and the name of the board. Its links only after they join.' : 'Your name and character. None of your boards or links.'}</span>
+          <span className="muted small-13">{boardName ? `Your name and character, and the name of the ${word}. Its links only after they join.` : 'Your name and character. None of your boards or links.'}</span>
         </span>
       </div>
       {typeof navigator.share === 'function' && (

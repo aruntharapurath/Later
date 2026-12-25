@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useStore } from '../data/store'
 import { useTogether } from '../data/together'
-import { togetherStats } from '../lib/together'
+import { togetherRows, togetherStats } from '../lib/together'
 import { OTHER_ID, groupOf, groupRows } from '../lib/groups'
 import GroupBadge from './GroupIcon'
 import { IconCalendar, IconFriend, IconHome, IconPeople, IconPlus, IconSettings } from './Icons'
@@ -12,10 +12,12 @@ export default function SideMenu() {
   const { boards, groups, items } = useStore()
   const rows = groupRows(boards, groups, items)
   const together = useTogether()
-  const shared = togetherStats(together.boards, together.counts)
+  const shared = togetherStats(together.singles, together.counts)
   const sharedCount = shared.tracksDone ? shared.todo : shared.links
-  const inTogether = pathname.startsWith('/together')
-  const sharedId = pathname.match(/^\/together\/([^/]+)/)?.[1]
+  const sharedRows = togetherRows(together)
+  const sharedId = pathname.match(/^\/together\/([^/]+)$/)?.[1]
+  const sharedGroupId = pathname.match(/^\/together\/group\/([^/]+)/)?.[1] ?? together.boards.find((b) => b.id === sharedId)?.together.groupId
+  const inTogether = pathname.startsWith('/together') && !sharedGroupId
 
   const boardId = pathname.match(/^\/board\/([^/]+)/)?.[1]
   const board = boards.find((b) => b.id === boardId)
@@ -39,21 +41,21 @@ export default function SideMenu() {
           {label}
         </Link>
       ))}
-      {(rows.length > 0 || shared.boards.length > 0) && <p className="side-head">Groups</p>}
-      {rows.map(({ group, stats }) => {
-        const active = group.id === groupId
+      {(rows.length > 0 || sharedRows.length > 0 || shared.boards.length > 0) && <p className="side-head">Groups</p>}
+      {[...rows.map((r) => ({ ...r, to: `/group/${r.group.id}`, pending: false })), ...sharedRows].map(({ group, stats, to, pending }) => {
+        const active = group.id === (groupId ?? sharedGroupId)
         const count = stats.tracksDone ? stats.todo : stats.links
         return (
           <Link
             key={group.id}
-            to={`/group/${group.id}`}
+            to={to}
             className={`${look(active)} side-group`}
             aria-current={active ? 'page' : undefined}
             aria-label={`${group.name}: ${count} ${stats.tracksDone ? 'to do' : count === 1 ? 'link' : 'links'}`}
           >
             <GroupBadge group={group} size={28} />
             <span className="side-name">{group.name}</span>
-            <span className="side-count">{count}</span>
+            <span className="side-count">{pending ? '–' : count}</span>
           </Link>
         )
       })}

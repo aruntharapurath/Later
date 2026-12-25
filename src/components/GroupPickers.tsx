@@ -2,7 +2,7 @@ import { useStore } from '../data/store'
 import type { Board, Group, GroupColorKey, GroupIconKey } from '../lib/types'
 import { boardSections } from '../lib/groups'
 import GroupBadge, { GROUP_ICON_KEYS, GroupGlyph, groupIconLabel } from './GroupIcon'
-import { IconPeople, IconPlus } from './Icons'
+import { IconPlus } from './Icons'
 import type { ReactNode } from 'react'
 
 /** Optional icon; "Aa" means none (the group's first letter shows instead). */
@@ -154,13 +154,13 @@ export function BoardPicker({
 }: {
   boards: Board[]
   groups: Group[]
-  /** Boards made with friends, listed last. */
-  together?: Board[]
+  /** Boards made with friends, listed last: by group, then the single ones. */
+  together?: { key: string; name: string; badge: ReactNode; boards: Board[] }[]
   value: string
   onChange: (id: string) => void
   after?: ReactNode
 }) {
-  const grouped = groups.length > 0 || together.length > 0
+  const grouped = groups.length > 0 || together.some((s) => s.boards.length > 0)
   const sections = [
     ...boardSections(boards, groups).map(({ group, boards: list }) => ({
       key: group?.id ?? 'other',
@@ -168,7 +168,7 @@ export function BoardPicker({
       badge: group && <GroupBadge group={group} size={20} />,
       boards: list,
     })),
-    ...(together.length ? [{ key: 'together', name: 'Together', badge: <IconPeople size={16} />, boards: together }] : []),
+    ...together.filter((s) => s.boards.length > 0),
   ]
   return (
     <div className="board-picker" role="radiogroup" aria-label="Board">
