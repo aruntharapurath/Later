@@ -7,6 +7,7 @@ import { IconBack, IconCheck, IconDown, IconMore, IconPlus, IconSort } from '../
 import ChipMenu from '../components/ChipMenu'
 import GroupBadge from '../components/GroupIcon'
 import ItemCard from '../components/ItemCard'
+import ShareSheet from '../components/ShareSheet'
 import PageLink from '../components/PageLink'
 import TagsSheet from '../components/TagsSheet'
 import { useStore } from '../data/store'
@@ -28,7 +29,7 @@ const FILTERS: Array<{ value: Filter; label: string }> = [
   { value: 'other', label: 'Others' },
 ]
 
-type SheetKind = 'edit' | 'delete' | 'tags'
+type SheetKind = 'edit' | 'delete' | 'tags' | 'share'
 
 const NO_TAG = 'none'
 
@@ -171,6 +172,9 @@ export default function BoardPage() {
                 <button role="menuitem" type="button" onClick={() => openSheet('tags')}>
                   {hasTags ? 'Manage tags' : 'Add tags'}
                 </button>
+                <button role="menuitem" type="button" onClick={() => openSheet('share')}>
+                  Share board
+                </button>
                 <button role="menuitem" type="button" className="menu-danger" onClick={() => openSheet('delete')}>
                   Delete board
                 </button>
@@ -194,6 +198,7 @@ export default function BoardPage() {
             ) : (
               'Board'
             )}
+            {board.shareId && <span className="shared-mark">· Shared</span>}
           </span>
           <h1 className="screen-title">{board.name}</h1>
         </div>
@@ -308,6 +313,7 @@ export default function BoardPage() {
 
       {sheet === 'edit' && <BoardFormSheet board={board} onClose={() => setSheet(null)} />}
       {sheet === 'tags' && <TagsSheet board={board} onClose={() => setSheet(null)} />}
+      {sheet === 'share' && <ShareSheet board={board} onClose={() => setSheet(null)} />}
       {sheet === 'delete' && (
         <DeleteBoardSheet board={board} onClose={() => setSheet(null)} onDeleted={() => navigate(backTo, { replace: true })} />
       )}

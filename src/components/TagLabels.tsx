@@ -2,7 +2,7 @@ import { tagsOf } from '../lib/tags'
 import type { Board, Item } from '../lib/types'
 
 /** A link's tags as small lime labels. */
-export default function TagLabels({ item, board }: { item: Item; board: Board | undefined }) {
+export default function TagLabels({ item, board }: { item: Pick<Item, 'tagIds'>; board: Pick<Board, 'tags'> | undefined }) {
   const tags = tagsOf(item, board)
   if (tags.length === 0) return null
   return (

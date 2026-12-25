@@ -53,6 +53,7 @@ export default function DeleteBoardSheet({ board, onClose, onDeleted }: { board:
           </label>
         </div>
       )}
+      {board.shareId && <p className="muted">Its shared link will stop working.</p>}
       <div className="sheet-actions">
         <button type="button" className="btn knob" onClick={onClose}>
           Cancel

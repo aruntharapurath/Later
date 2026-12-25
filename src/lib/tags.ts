@@ -9,7 +9,7 @@ export const tagNameTaken = (board: Board, name: string, exceptId?: string) =>
   board.tags.some((t) => t.id !== exceptId && tagKey(t.name) === tagKey(name))
 
 /** A link's tags, in the board's order. Ids of deleted tags are ignored. */
-export const tagsOf = (item: Item, board: Board | undefined): Tag[] =>
+export const tagsOf = (item: Pick<Item, 'tagIds'>, board: Pick<Board, 'tags'> | undefined): Tag[] =>
   board && item.tagIds.length ? board.tags.filter((t) => item.tagIds.includes(t.id)) : []
 
 /** Moving a link: keep the tags whose names also exist on the new board. */
@@ -21,7 +21,7 @@ export function moveTagIds(tagIds: string[], from: Board | undefined, to: Board 
 }
 
 /** Most used first (over the whole board, so the order doesn't jump while filtering). */
-export function tagsByUse(board: Board, boardItems: Item[]): Tag[] {
+export function tagsByUse(board: Pick<Board, 'tags'>, boardItems: Pick<Item, 'tagIds'>[]): Tag[] {
   const uses = new Map(board.tags.map((t) => [t.id, boardItems.filter((i) => i.tagIds.includes(t.id)).length]))
   return [...board.tags].sort((a, b) => uses.get(b.id)! - uses.get(a.id)!)
 }

@@ -4,7 +4,7 @@ Dec 19, 2026 · @Arun
 
 ## Overview
 
-Later is a personal web app for saving links (Instagram reels, YouTube videos and Shorts, any URL) into boards I create, then working through them as a to-do list. It has one user (me), no AI, and must run entirely on free tiers.
+Later is a personal web app for saving links (Instagram reels, YouTube videos and Shorts, any URL) into boards I create, then working through them as a to-do list. It is built for one person’s own links: each account sees only its own data, and boards can be shared by link. No AI, and it must run entirely on free tiers.
 
 **The problem.** I save useful reels and videos, lose the context of why, and never go back to them.
 
@@ -24,7 +24,7 @@ Later is a personal web app for saving links (Instagram reels, YouTube videos an
 - No downloading or storing videos, thumbnails or captions. Only the link and my own text are stored.
 - No AI categorisation or summaries.
 - No App Store or Play Store release, no native app.
-- No multiple users or sharing boards.
+- No sharing boards. (Added after v1: see “Sharing”. Boards that several people edit together are still out.)
 
 **Design reference:** [Later app mockups](https://claude.ai/artifact/Y9utp7x9US7yUpiFBok772), the “v2 · Later, soft 3D redesign” row (Home, Board, Calendar, Save sheet). Match its layout and style; the sample titles and numbers in it are placeholders.
 
@@ -62,6 +62,7 @@ All data sits under the signed-in user: `users/{uid}/boards/{boardId}` and `user
 | order | number | Position on Home |
 | kind | string | Phase 7. `todo` or `collection`; missing means `todo` |
 | tags | array | Phase 8. `{ id, name }` for each tag on this board; missing means none |
+| shareId | string or null | Phase 9. Id of this board’s shared copy; missing means not shared |
 | createdAt | timestamp | Server timestamp |
 
 **items**
@@ -82,6 +83,17 @@ All data sits under the signed-in user: `users/{uid}/boards/{boardId}` and `user
 | createdAt | timestamp | Server timestamp; drives Calendar |
 | updatedAt | timestamp | Server timestamp |
 
+**shares** (Phase 9), at the top level: `shares/{shareId}`
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| ownerId | string | The owner’s account id, so only they can change it. A random code, not a name or email |
+| type | string | `board` (Phase 10 adds `group`) |
+| name, kind, tags | | Copied from the board |
+| withNotes | boolean | Whether notes are included |
+| links | array | `{ url, title, note, tagIds }` in board order, up to 1,000 |
+| updatedAt | timestamp | Server timestamp |
+
 **Link rules**
 
 - Source detection: `instagram.com` → instagram; `youtube.com/shorts/…` → youtube\_short; other `youtube.com` or `youtu.be` → youtube; anything else → other.
@@ -99,11 +111,16 @@ service cloud.firestore {
       allow read, write: if request.auth != null
         && request.auth.uid == uid;
     }
+    match /shares/{shareId} {
+      allow get: if true;       // anyone with the link
+      allow list: if false;     // nobody can browse shares
+      allow create, update, delete: // only the owner; see firestore.rules
+    }
   }
 }
 ```
 
-Optional extra lock: add `&& request.auth.token.email == "<my Google email>"` so no other Google account can use the app even with its own data.
+The full rules, with the checks on what a share may contain, are in `firestore.rules`. Any Google account can sign in and gets its own separate data, which sharing relies on.
 
 **Queries and indexes:** board view = items where `boardId == x` ordered by `createdAt` desc; calendar = items with `createdAt` within the month. Create any composite index Firestore asks for in its console error message.
 
@@ -121,7 +138,7 @@ Four main screens plus a small Settings screen, linked by a floating dark tab ba
 
 **Board** (`/board/:id`)
 
-- Back button, options menu (edit, tags, delete), board name, “done / total” count.
+- Back button, options menu (edit, tags, share, delete), board name, “done / total” count.
 - To do / Done switch, then source filter chips: All, Instagram, YouTube, Shorts, Others (any other link, such as an article or a PDF).
 - Item card: round checkbox on the left (outlined when to do, black with a lime tick when done), source and date line, “Opened” label if opened, title, note, and a black round arrow button that opens the link.
 - Tapping the checkbox toggles `done` immediately, with a short undo toast.
@@ -303,6 +320,41 @@ Tags split a growing board into areas, such as Hips, Lower body and Back on Mobi
 
 **Not in this phase:** tagging several links at once, tags shared between boards, tags inside tags.
 
+## Sharing (Phases 9 and 10)
+
+Send someone a board, or a whole group, as a link. They can look through it without signing in, and add their own copy to their Later.
+
+A share is a copy, not the live board. My own boards stay private to my account, and the link opens only the copy.
+
+**Sharing a board (Phase 9)**
+
+- “Share board” in the board’s options menu opens a sheet. Nothing is shared until I tap **Create link**.
+- The link is `https://getlater.web.app/shared/<id>`, with a random 20-character id. Anyone who has the link can open it, and it can be forwarded.
+- **Shared:** board name, type, tags, and each link with its title and tags, in board order (pinned first, then newest).
+- **Never shared:** my name and email, the group, done, opened and open counts, pins, and dates.
+- **Notes** are left out unless I switch on “Include my notes” for that board. Switching it off removes them from the shared copy at once.
+- Once shared, the sheet has the link with Copy, **Send link** (the phone’s share menu; hidden where there isn’t one) and **Stop sharing**. The board’s header says “Shared”.
+- **Update shared link** appears when the board differs from its copy, and says what changed. The link stays the same.
+- Stop sharing deletes the copy, so the link stops working. So does deleting the board. Copies people have already added are theirs and stay.
+- An empty board can’t be shared. Creating, updating and stopping need a connection.
+
+**Opening a shared link** (`/shared/:id`)
+
+- View only, no sign-in, no tab bar: “Shared board”, the name, the number of links, tag chips that filter, and the links. Tapping a link opens it.
+- Links are cleaned and checked again on opening; anything that isn’t a web link is dropped.
+- **Add to my Later** signs in first if needed, then asks for a name and a group (existing, new or none). If the name is taken, “Japan 2” is suggested.
+- The copy keeps the type, tags, order and any shared notes. Every link starts as not done and not opened, and is saved today. The two boards are not connected afterwards.
+- On my own shared link, the button opens my board instead.
+- If the link was stopped or is wrong: “This link no longer works”.
+
+**Sharing a group (Phase 10)**
+
+- “Share group” on the group page, with the same sheet. One link covers the group’s name, icon and all its boards.
+- Opening it lists the boards. Tapping one shows it as in Phase 9.
+- Every board starts ticked; untick the ones not wanted, then **Add 2 boards**. They arrive in a new group with the same name, or in an existing group they choose.
+
+**Not in these phases:** editing a board together, copies that update by themselves, seeing who opened a link, and link previews with the board’s name (that needs a server).
+
 ## Build phases
 
 Build in six small phases. Finish each one, deploy it, and check it on the real iPhone before starting the next.
@@ -326,6 +378,10 @@ Phases 1–6 are built. Added since, outside the phases: pin to top, a weekly re
    - Check: switch Mobility to a collection. Its checkboxes go, “Waiting for you” drops by its to-do count and the weekly review skips it. Switch it back and anything done is still done.
 8. **Tags.** (Built.) Tag chips, Group by tag, tags when saving and editing, and managing tags. See “Tags”.
    - Check: add Hips to Mobility and tag both hip reels; the chip shows only those two; a new link titled “Hip stretch” has Hips preselected; deleting the tag keeps the links.
+9. **Share a board.** (Built.) The share sheet, the shared page and adding a copy. See “Sharing”.
+   - Check: share Japan and open the link in a private tab: it shows without signing in, with no notes. Add it from another Google account into a new group; ticking a link there changes nothing on mine. Stop sharing, and the link no longer works.
+10. **Share a group.** One link for a group and its boards. See “Sharing”.
+   - Check: share Travel, untick one board while adding, and only the others arrive.
 
 ## Setup and working with Claude Code
 

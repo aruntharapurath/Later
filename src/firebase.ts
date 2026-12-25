@@ -4,7 +4,7 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
 import { isStandalone } from './lib/standalone'
 
 // getlater.web.app is the main address; later-af164.web.app keeps working for older installs.
-const HOSTING_DOMAINS = ['getlater.web.app', 'later-af164.web.app']
+export const HOSTING_DOMAINS = ['getlater.web.app', 'later-af164.web.app']
 
 // The installed app signs in with a redirect. Safari's tracking protection breaks that redirect
 // when it goes through another domain, so there it finishes on our own domain (Firebase Hosting

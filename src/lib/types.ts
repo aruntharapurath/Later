@@ -22,6 +22,8 @@ export interface Board {
   groupId: string | null
   kind: BoardKind
   tags: Tag[]
+  /** The shared copy of this board (/shared/<id>), or null when it isn't shared. */
+  shareId: string | null
   createdAt: Date | null
 }
 

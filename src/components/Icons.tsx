@@ -69,6 +69,9 @@ export const IconLink = ({ size }: P) => (
     <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
   </Icon>
 )
+export const IconShare = ({ size }: P) => (
+  <Icon size={size}><path d="M12 15V4M8 7.5L12 3.5l4 4M7 11H5.5v9h13v-9H17" /></Icon>
+)
 export const IconUp = ({ size }: P) => <Icon size={size}><path d="M6 15l6-6 6 6" /></Icon>
 export const IconSort = ({ size }: P) => <Icon size={size}><path d="M4 7h16M7 12h10M10 17h4" /></Icon>
 export const IconDown = ({ size }: P) => <Icon size={size}><path d="M6 9l6 6 6-6" /></Icon>

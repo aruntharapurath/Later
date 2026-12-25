@@ -6,6 +6,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   increment,
   onSnapshot,
   orderBy,
@@ -19,6 +20,8 @@ import {
 } from 'firebase/firestore'
 import { auth, db } from '../firebase'
 import { authErrorMessage } from './auth'
+import { detectSource } from '../lib/links'
+import { parseShare, type SharedBoard } from '../lib/share'
 import { opensOf } from '../lib/stats'
 import { moveTagIds } from '../lib/tags'
 import {
@@ -84,6 +87,15 @@ interface Store {
   /** Writes a deleted item back exactly as it was (undo). */
   restoreItem: (item: Item) => void
   markOpened: (id: string) => void
+  /** Makes a public copy of the board. Resolves once it is saved online. */
+  createShare: (boardId: string, shared: SharedBoard) => Promise<void>
+  updateShare: (shareId: string, shared: SharedBoard) => Promise<void>
+  /** Deletes the public copy, so its link stops working. */
+  stopSharing: (boardId: string) => Promise<void>
+  /** Someone's shared board, or null when the link no longer works. Needs no sign-in. */
+  loadShare: (shareId: string) => Promise<SharedBoard | null>
+  /** Saves a shared board as your own, with everything still to do. Returns the new board's id. */
+  addSharedBoard: (shared: SharedBoard, name: string, groupId: string | null) => string
   signOut: () => Promise<void>
 }
 
@@ -124,6 +136,7 @@ function toBoard(id: string, d: DocumentData): Board {
     // Boards made before types existed have no kind: they are to-do lists.
     kind: d.kind === 'collection' ? 'collection' : 'todo',
     tags: toTags(d.tags),
+    shareId: typeof d.shareId === 'string' && d.shareId ? d.shareId : null,
     createdAt: toDate(d.createdAt),
   }
 }
@@ -255,6 +268,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const boardsCol = () => collection(db, 'users', requireUid(), 'boards')
     const itemsCol = () => collection(db, 'users', requireUid(), 'items')
     const groupsCol = () => collection(db, 'users', requireUid(), 'groups')
+    const shareRef = (shareId: string) => doc(db, 'shares', shareId)
+    const shareData = (shared: SharedBoard) => ({ ownerId: requireUid(), type: 'board', ...shared, updatedAt: serverTimestamp() })
     const nextOrder = (list: { order: number }[]) => list.reduce((max, x) => Math.max(max, x.order), -1) + 1
     /** Writes any number of changes, within Firestore's limit per batch. */
     const commitAll = (ops: Array<(batch: ReturnType<typeof writeBatch>) => void>) => {
@@ -321,6 +336,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           else batch.delete(ref)
         })
         ops.push((batch) => batch.delete(doc(boardsCol(), id)))
+        const { shareId } = from ?? {}
+        if (shareId) ops.push((batch) => batch.delete(shareRef(shareId)))
         commitAll(ops)
       },
       addTag: (boardId, name) => {
@@ -446,6 +463,60 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           lastOpenedAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         }).catch(reportWriteError)
+      },
+      createShare: (boardId, shared) => {
+        const ref = doc(collection(db, 'shares'))
+        const batch = writeBatch(db)
+        batch.set(ref, shareData(shared))
+        batch.update(doc(boardsCol(), boardId), { shareId: ref.id })
+        return batch.commit()
+      },
+      updateShare: (shareId, shared) => setDoc(shareRef(shareId), shareData(shared)),
+      stopSharing: (boardId) => {
+        const shareId = boards.find((b) => b.id === boardId)?.shareId
+        if (!shareId) return Promise.resolve()
+        const batch = writeBatch(db)
+        batch.delete(shareRef(shareId))
+        batch.update(doc(boardsCol(), boardId), { shareId: null })
+        return batch.commit()
+      },
+      loadShare: async (shareId) => {
+        const snap = await getDoc(shareRef(shareId))
+        return snap.exists() ? parseShare(snap.data()) : null
+      },
+      addSharedBoard: (shared, name, groupId) => {
+        const ref = doc(boardsCol())
+        const now = Date.now()
+        commitAll([
+          (batch) =>
+            batch.set(ref, {
+              name: name.trim(),
+              color: BOARD_COLORS[boards.length % BOARD_COLORS.length],
+              order: nextOrder(boards),
+              groupId,
+              kind: shared.kind,
+              tags: shared.tags,
+              createdAt: serverTimestamp(),
+            }),
+          ...shared.links.map((link, i) => (batch: ReturnType<typeof writeBatch>) => {
+            batch.set(doc(itemsCol()), {
+              ...link,
+              source: detectSource(link.url),
+              boardId: ref.id,
+              done: false,
+              doneAt: null,
+              opened: false,
+              lastOpenedAt: null,
+              openCount: 0,
+              pinned: false,
+              pinnedAt: null,
+              // Boards list the newest first, so a millisecond apart keeps the shared order.
+              createdAt: Timestamp.fromMillis(now - i),
+              updatedAt: serverTimestamp(),
+            })
+          }),
+        ])
+        return ref.id
       },
       signOut: () => firebaseSignOut(auth),
     }

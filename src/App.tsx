@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useMatch } from 'react-router-dom'
 import DonePrompt from './components/DonePrompt'
 import SideMenu from './components/SideMenu'
 import TabBar from './components/TabBar'
@@ -11,10 +11,21 @@ import Home from './pages/Home'
 import Save from './pages/Save'
 import Review from './pages/Review'
 import Settings from './pages/Settings'
+import SharedPage from './pages/Shared'
 import SignIn from './pages/SignIn'
 
 export default function App() {
   const { status } = useStore()
+  const shared = useMatch('/shared/:id')
+
+  // Works for anyone with the link, signed in or not.
+  if (shared) {
+    return (
+      <div className="app">
+        <SharedPage key={shared.params.id} id={shared.params.id!} />
+      </div>
+    )
+  }
 
   if (status === 'loading') {
     return (

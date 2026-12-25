@@ -6,5 +6,29 @@ service cloud.firestore {
       allow read, write: if request.auth != null
         && request.auth.uid == uid;
     }
+
+    // Shared copies of boards. Anyone with the link (a random id) can open one, nobody can list them,
+    // and only the owner can change or delete theirs.
+    match /shares/{shareId} {
+      function mine(data) {
+        return request.auth != null && data.ownerId == request.auth.uid;
+      }
+      function valid(data) {
+        return data.keys().hasOnly(['ownerId', 'type', 'name', 'kind', 'tags', 'withNotes', 'links', 'updatedAt'])
+          && data.keys().hasAll(['ownerId', 'type', 'name', 'kind', 'tags', 'withNotes', 'links', 'updatedAt'])
+          && data.type == 'board'
+          && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+          && data.kind in ['todo', 'collection']
+          && data.tags is list && data.tags.size() <= 200
+          && data.withNotes is bool
+          && data.links is list && data.links.size() <= 1000
+          && data.updatedAt == request.time;
+      }
+      allow get: if true;
+      allow list: if false;
+      allow create: if mine(request.resource.data) && valid(request.resource.data) && shareId.size() >= 20;
+      allow update: if mine(resource.data) && mine(request.resource.data) && valid(request.resource.data);
+      allow delete: if request.auth != null && (resource == null || mine(resource.data));
+    }
   }
 }
