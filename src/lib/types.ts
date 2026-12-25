@@ -34,6 +34,8 @@ export interface Group {
   color: GroupColorKey
   icon: GroupIconKey | null
   order: number
+  /** The shared copy of this group (/shared/<id>), or null when it isn't shared. */
+  shareId: string | null
   createdAt: Date | null
 }
 

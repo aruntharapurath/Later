@@ -74,6 +74,7 @@ export function DeleteGroupSheet({ group, onClose, onDeleted }: { group: Group; 
           ? 'This group has no boards.'
           : `Its ${count} ${count === 1 ? 'board moves' : 'boards move'} to Other boards. No boards or links are deleted.`}
       </p>
+      {group.shareId && <p className="muted">Its shared link will stop working.</p>}
       <div className="sheet-actions">
         <button type="button" className="btn knob" onClick={onClose}>
           Cancel

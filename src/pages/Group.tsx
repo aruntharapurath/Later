@@ -7,11 +7,12 @@ import GroupFormSheet, { DeleteGroupSheet } from '../components/GroupFormSheet'
 import GroupBadge from '../components/GroupIcon'
 import { IconBack, IconMore } from '../components/Icons'
 import PageLink from '../components/PageLink'
+import ShareSheet from '../components/ShareSheet'
 import { useStore } from '../data/store'
 import { OTHER, OTHER_ID, groupStats, otherBoards, statsFor } from '../lib/groups'
 import { useArrive } from '../lib/motion'
 
-type SheetKind = 'edit' | 'delete' | 'newBoard'
+type SheetKind = 'edit' | 'delete' | 'newBoard' | 'share'
 
 /** A group's boards. Also shows the boards in no group, as "Other" (/group/other). */
 export default function GroupPage() {
@@ -77,6 +78,9 @@ export default function GroupPage() {
                 <button role="menuitem" type="button" onClick={() => open('newBoard')}>
                   New board here
                 </button>
+                <button role="menuitem" type="button" onClick={() => open('share')}>
+                  Share group
+                </button>
                 <button role="menuitem" type="button" className="menu-danger" onClick={() => open('delete')}>
                   Delete group
                 </button>
@@ -91,6 +95,7 @@ export default function GroupPage() {
           <span className="board-kicker">
             <GroupBadge group={group} size={22} />
             {saved ? 'Group' : 'Not in a group'}
+            {saved?.shareId && <span className="shared-mark">· Shared</span>}
           </span>
           <h1 className="screen-title">{group.name}</h1>
         </div>
@@ -114,6 +119,7 @@ export default function GroupPage() {
       )}
 
       {sheet === 'edit' && saved && <GroupFormSheet group={saved} onClose={() => setSheet(null)} />}
+      {sheet === 'share' && saved && <ShareSheet target={{ type: 'group', group: saved }} onClose={() => setSheet(null)} />}
       {sheet === 'delete' && saved && (
         <DeleteGroupSheet group={saved} onClose={() => setSheet(null)} onDeleted={() => navigate('/', { replace: true })} />
       )}

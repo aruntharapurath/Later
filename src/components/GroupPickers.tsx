@@ -78,7 +78,7 @@ export function GroupFields({
 export type GroupChoice = { kind: 'existing'; id: string | null } | { kind: 'new'; draft: GroupDraft }
 
 /** Group chips for a board, with "+ New group" opening fields inline. */
-export function GroupChoicePicker({ value, onChange }: { value: GroupChoice; onChange: (c: GroupChoice) => void }) {
+export function GroupChoicePicker({ value, onChange, autoFocus = true }: { value: GroupChoice; onChange: (c: GroupChoice) => void; autoFocus?: boolean }) {
   const { groups, nextGroupColor } = useStore()
   const selectedId = value.kind === 'existing' ? value.id : undefined
   return (
@@ -124,7 +124,7 @@ export function GroupChoicePicker({ value, onChange }: { value: GroupChoice; onC
               Cancel
             </button>
           </div>
-          <GroupFields draft={value.draft} onChange={(draft) => onChange({ kind: 'new', draft })} autoFocus />
+          <GroupFields draft={value.draft} onChange={(draft) => onChange({ kind: 'new', draft })} autoFocus={autoFocus} />
         </div>
       )}
     </div>

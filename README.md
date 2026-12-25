@@ -70,7 +70,7 @@ The screenshots and recording use sample data.
 - **Boards and groups.** Put boards such as AI and PC inside a group such as Learn, with an icon for each group.
 - **To-do lists and collections.** Choose per board. To-do lists have To do and Done; collections have nothing to tick off. You can switch at any time.
 - **Tags.** Split a board into areas such as Hips and Back, then filter by tag or group the board into sections. Later suggests a tag when its name is in the title.
-- **Share a board.** Send anyone a link to a copy of a board. They can look through it without signing in, and add it to their own Later. Your notes stay out unless you include them, and you can stop sharing at any time.
+- **Share a board or a group.** Send anyone a link to a copy. They can look through it without signing in, and add it, or just some of a group's boards, to their own Later. Your notes stay out unless you include them, and you can stop sharing at any time.
 - **Pin and undo.** Keep important links at the top, and undo mistakes.
 - **"Done with this?" prompt.** Opening a link never marks it done. On a to-do list, Later asks when you come back.
 - **Weekly review.** Go through the past week's to-do links one by one: done, keep or delete.

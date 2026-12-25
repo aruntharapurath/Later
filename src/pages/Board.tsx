@@ -313,7 +313,7 @@ export default function BoardPage() {
 
       {sheet === 'edit' && <BoardFormSheet board={board} onClose={() => setSheet(null)} />}
       {sheet === 'tags' && <TagsSheet board={board} onClose={() => setSheet(null)} />}
-      {sheet === 'share' && <ShareSheet board={board} onClose={() => setSheet(null)} />}
+      {sheet === 'share' && <ShareSheet target={{ type: 'board', board }} onClose={() => setSheet(null)} />}
       {sheet === 'delete' && (
         <DeleteBoardSheet board={board} onClose={() => setSheet(null)} onDeleted={() => navigate(backTo, { replace: true })} />
       )}

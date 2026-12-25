@@ -1,29 +1,30 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import AddSharedSheet from '../components/AddSharedSheet'
 import EmptyState from '../components/EmptyState'
-import { IconArrow, IconPlus } from '../components/Icons'
+import GroupBadge from '../components/GroupIcon'
+import { IconBack, IconCheck, IconForward, IconPlus } from '../components/Icons'
 import LaterMark from '../components/LaterMark'
-import SourceIcon from '../components/SourceIcon'
-import TagLabels from '../components/TagLabels'
+import SharedLinks from '../components/SharedLinks'
 import { useStore } from '../data/store'
 import { useSignIn } from '../data/useSignIn'
-import { shortUrl } from '../lib/links'
-import { sharedSource, type SharedBoard } from '../lib/share'
-import { tagsByUse } from '../lib/tags'
-import { SOURCE_LABEL } from '../lib/types'
+import { linkCount } from '../lib/boards'
+import { boardCount, sharedBoards, type Shared } from '../lib/share'
 
-/** Someone's shared board: view only, for anyone with the link. */
+/**
+ * Someone's shared board or group: view only, for anyone with the link.
+ * The address keeps what was chosen, so it survives leaving the page to sign in:
+ * ?board=1 shows one of a group's boards, ?skip=0.2 are the unticked ones, ?add=1 means "Add" was tapped.
+ */
 export default function SharedPage({ id }: { id: string }) {
-  const { status, boards, dataReady, loadShare, showToast } = useStore()
+  const { status, boards, groups, dataReady, loadShare, showToast } = useStore()
   const { signIn, busy, message } = useSignIn()
   const navigate = useNavigate()
-  // "Add" was tapped. Kept in the address, so it survives leaving the page to sign in.
   const [params, setParams] = useSearchParams()
-  const adding = params.has('add')
-  const [shared, setShared] = useState<SharedBoard | null>(null)
+  const [shared, setShared] = useState<Shared | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'gone' | 'failed'>('loading')
-  const [tagId, setTagId] = useState<string | null>(null)
+
+  const cameFromList = useRef(false)
 
   const load = useCallback(() => {
     setState('loading')
@@ -42,12 +43,11 @@ export default function SharedPage({ id }: { id: string }) {
   useEffect(load, [load])
 
   const signedIn = status === 'signedIn'
-  const own = boards.find((b) => b.shareId === id)
-  const setAdding = (on: boolean) => setParams(on ? { add: '1' } : {}, { replace: true })
-
-  const add = () => {
-    setAdding(true)
-    if (!signedIn) signIn()
+  const change = (key: string, value: string | null, replace = true) => {
+    const next = new URLSearchParams(params)
+    if (value === null) next.delete(key)
+    else next.set(key, value)
+    setParams(next, { replace })
   }
 
   const header = (
@@ -69,7 +69,7 @@ export default function SharedPage({ id }: { id: string }) {
         {state === 'loading' && <p className="muted empty">Loading…</p>}
         {state === 'gone' && <EmptyState title="This link no longer works">The person who made it may have stopped sharing.</EmptyState>}
         {state === 'failed' && (
-          <EmptyState title="Could not load this board">
+          <EmptyState title="Could not load this link">
             Check your connection.
             <button type="button" className="btn knob" onClick={load}>
               Try again
@@ -80,81 +80,131 @@ export default function SharedPage({ id }: { id: string }) {
     )
   }
 
-  const { links } = shared
-  const tags = tagsByUse(shared, links).filter((t) => links.some((l) => l.tagIds.includes(t.id)))
-  const visible = tagId ? links.filter((l) => l.tagIds.includes(tagId)) : links
+  const all = sharedBoards(shared)
+  const isGroup = shared.type === 'group'
+  const skipped = new Set((params.get('skip') ?? '').split('.').filter(Boolean).map(Number))
+  const picked = isGroup ? all.filter((_, i) => !skipped.has(i)) : all
+  const viewing = isGroup ? all[Number(params.get('board') ?? -1)] : all[0]
+  const own = isGroup ? groups.find((g) => g.shareId === id) : boards.find((b) => b.shareId === id)
+  const count = viewing ? viewing.links.length : all.length
+
+  const tick = (i: number) => {
+    const next = new Set(skipped)
+    if (!next.delete(i)) next.add(i)
+    change('skip', next.size ? [...next].sort((a, b) => a - b).join('.') : null)
+  }
+  const openBoard = (i: number) => {
+    cameFromList.current = true
+    change('board', `${i}`, false)
+    window.scrollTo(0, 0)
+  }
+  // The same as the phone's own Back, unless the page was opened straight on this board.
+  const backToList = () => {
+    if (cameFromList.current) navigate(-1)
+    else change('board', null)
+    cameFromList.current = false
+  }
+  const add = () => {
+    change('add', '1')
+    if (!signedIn) signIn()
+  }
 
   return (
-    <main className="screen shared">
+    <main className="screen">
       {header}
       <header className="board-header">
         <div className="board-header-text">
-          <span className="board-kicker">Shared board</span>
-          <h1 className="screen-title">{shared.name}</h1>
+          {isGroup ? (
+            <span className="board-kicker">
+              <GroupBadge group={shared} size={22} />
+              {viewing ? (
+                <>
+                  <button type="button" className="kicker-link" onClick={backToList}>
+                    {shared.name}
+                  </button>
+                  <span aria-hidden="true">›</span> Shared board
+                </>
+              ) : (
+                'Shared group'
+              )}
+            </span>
+          ) : (
+            <span className="board-kicker">Shared board</span>
+          )}
+          <h1 className="screen-title">{(viewing ?? shared).name}</h1>
         </div>
         <p className="board-count">
-          <span className="num">{links.length}</span>
-          <span className="muted">{links.length === 1 ? 'link' : 'links'}</span>
+          <span className="num">{count}</span>
+          <span className="muted">{(viewing ? linkCount(count) : boardCount(count)).split(' ')[1]}</span>
         </p>
       </header>
 
-      {tags.length > 0 && (
-        <div className="tag-scroll" role="group" aria-label="Filter by tag">
-          {[{ id: null, name: 'All' }, ...tags].map((t) => (
-            <button key={t.id ?? 'all'} type="button" aria-pressed={tagId === t.id} className={tagId === t.id ? 'chip chip-sm ink' : 'chip chip-sm knob'} onClick={() => setTagId(tagId === t.id ? null : t.id)}>
-              {t.name} <span className="chip-count">{t.id ? links.filter((l) => l.tagIds.includes(t.id!)).length : links.length}</span>
-            </button>
-          ))}
-        </div>
-      )}
-
-      <section className="item-list" aria-label="Links">
-        {visible.map((link, i) => {
-          const title = link.title || shortUrl(link.url)
-          const source = sharedSource(link)
-          return (
-            <article key={`${i} ${link.url}`} className="item raise item-plain">
-              <div className="item-body">
-                <p className="item-meta">
-                  <SourceIcon source={source} />
-                  <span>{SOURCE_LABEL[source]}</span>
-                </p>
-                <h2 className="item-title">{title}</h2>
-                {link.note && <p className="item-note">{link.note}</p>}
-                <TagLabels item={link} board={shared} />
+      {viewing ? (
+        <SharedLinks key={params.get('board')} board={viewing} />
+      ) : all.length === 0 ? (
+        <EmptyState title="Nothing in this group">There are no links to show.</EmptyState>
+      ) : (
+        <>
+          <p className="muted shared-hint">{own ? 'Tap a board to look inside.' : 'Tap a board to look inside. Tick the ones to add.'}</p>
+          <section className="group-list" aria-label={`Boards in ${shared.name}`}>
+            {all.map((b, i) => (
+              <div key={i} className="shared-board raise">
+                {!own && (
+                  <button type="button" role="checkbox" aria-checked={!skipped.has(i)} aria-label={`Add ${b.name}`} className="check" onClick={() => tick(i)}>
+                    {skipped.has(i) ? (
+                      <span className="check-off knob" />
+                    ) : (
+                      <span className="check-on ink">
+                        <IconCheck size={16} />
+                      </span>
+                    )}
+                  </button>
+                )}
+                <button type="button" className="shared-board-open" onClick={() => openBoard(i)}>
+                  <span className="group-row-body">
+                    <span className="group-row-name">{b.name}</span>
+                    <span className="group-row-boards">{[linkCount(b.links.length), b.tags.map((t) => t.name).join(', ')].filter(Boolean).join(' · ')}</span>
+                  </span>
+                  <IconForward size={18} />
+                </button>
               </div>
-              <a className="round-btn ink" href={link.url} target="_blank" rel="noopener noreferrer" aria-label={`Open “${title}”`}>
-                <IconArrow size={18} />
-              </a>
-            </article>
-          )
-        })}
-      </section>
+            ))}
+          </section>
+        </>
+      )}
 
       <div className="tab-fade" />
       <div className="shared-cta">
         {message && !signedIn && <p className="form-error raise">{message}</p>}
-        {own ? (
-          <Link to={`/board/${own.id}`} className="btn btn-big ink">
-            This is your board. Open it
+        {isGroup && viewing ? (
+          <button type="button" className="btn btn-big ink" onClick={backToList}>
+            <IconBack size={18} />
+            All boards in {shared.name}
+          </button>
+        ) : own ? (
+          <Link to={`/${shared.type}/${own.id}`} className="btn btn-big ink">
+            This is your {shared.type}. Open it
           </Link>
         ) : (
-          <button type="button" className="btn btn-big btn-split ink" onClick={add} disabled={busy || status === 'loading'}>
-            {busy ? 'Signing in…' : 'Add to my Later'}
-            <span className="lime-circle big">
-              <IconPlus size={20} />
-            </span>
-          </button>
+          all.length > 0 && (
+            <button type="button" className="btn btn-big btn-split ink" onClick={add} disabled={busy || status === 'loading' || picked.length === 0}>
+              {busy ? 'Signing in…' : !isGroup ? 'Add to my Later' : picked.length ? `Add ${boardCount(picked.length)}` : 'Tick a board to add'}
+              <span className="lime-circle big">
+                <IconPlus size={20} />
+              </span>
+            </button>
+          )
         )}
       </div>
 
-      {adding && signedIn && dataReady && !own && (
+      {params.has('add') && signedIn && dataReady && !own && picked.length > 0 && (
         <AddSharedSheet
           shared={shared}
-          onClose={() => setAdding(false)}
-          onAdded={(boardId) => {
-            navigate(`/board/${boardId}`, { replace: true })
-            showToast(`${shared.name} added to your Later`)
+          picked={picked}
+          onClose={() => change('add', null)}
+          onAdded={(path) => {
+            navigate(path, { replace: true })
+            showToast(`${isGroup ? boardCount(picked.length) : shared.name} added to your Later`)
           }}
         />
       )}

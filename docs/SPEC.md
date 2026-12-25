@@ -24,7 +24,7 @@ Later is a personal web app for saving links (Instagram reels, YouTube videos an
 - No downloading or storing videos, thumbnails or captions. Only the link and my own text are stored.
 - No AI categorisation or summaries.
 - No App Store or Play Store release, no native app.
-- No sharing boards. (Added after v1: see “Sharing”. Boards that several people edit together are still out.)
+- No sharing boards. (Added after v1: see “Sharing”. Boards that friends work through together are planned: see “Friends”.)
 
 **Design reference:** [Later app mockups](https://claude.ai/artifact/Y9utp7x9US7yUpiFBok772), the “v2 · Later, soft 3D redesign” row (Home, Board, Calendar, Save sheet). Match its layout and style; the sample titles and numbers in it are placeholders.
 
@@ -62,7 +62,7 @@ All data sits under the signed-in user: `users/{uid}/boards/{boardId}` and `user
 | order | number | Position on Home |
 | kind | string | Phase 7. `todo` or `collection`; missing means `todo` |
 | tags | array | Phase 8. `{ id, name }` for each tag on this board; missing means none |
-| shareId | string or null | Phase 9. Id of this board’s shared copy; missing means not shared |
+| shareId | string or null | Phase 9. Id of this board’s shared copy; missing means not shared. Groups have the same field (Phase 10) |
 | createdAt | timestamp | Server timestamp |
 
 **items**
@@ -88,10 +88,11 @@ All data sits under the signed-in user: `users/{uid}/boards/{boardId}` and `user
 | Field | Type | Notes |
 | --- | --- | --- |
 | ownerId | string | The owner’s account id, so only they can change it. A random code, not a name or email |
-| type | string | `board` (Phase 10 adds `group`) |
-| name, kind, tags | | Copied from the board |
+| type | string | `board` or `group` |
+| name, kind, tags | | Copied from the board. A group has name and icon instead |
 | withNotes | boolean | Whether notes are included |
 | links | array | `{ url, title, note, tagIds }` in board order, up to 1,000 |
+| boards | array | Groups only, instead of `links`: `{ name, kind, tags, links }` for each board |
 | updatedAt | timestamp | Server timestamp |
 
 **Link rules**
@@ -349,11 +350,83 @@ A share is a copy, not the live board. My own boards stay private to my account,
 
 **Sharing a group (Phase 10)**
 
-- “Share group” on the group page, with the same sheet. One link covers the group’s name, icon and all its boards.
-- Opening it lists the boards. Tapping one shows it as in Phase 9.
-- Every board starts ticked; untick the ones not wanted, then **Add 2 boards**. They arrive in a new group with the same name, or in an existing group they choose.
+- “Share group” in the group’s options menu opens the same sheet, with the same notes switch, update and stop. One link covers the group’s name, icon and boards. “Other” isn’t a group, so it can’t be shared.
+- Boards with no links are left out. Up to 1,000 links in all.
+- The sheet notices added, removed and changed boards as well as links. Until I tap Update, the shared copy keeps what it had, including a board I have since deleted or moved.
+- Deleting the group stops its sharing. A board can be shared by itself and as part of its group; the two links are separate.
+- Opening the link lists the boards with their link counts and tags. Tapping one shows it as in Phase 9, and Back returns to the list.
+- Every board starts ticked; untick the ones not wanted, then **Add 2 boards**. What is ticked survives signing in.
+- They arrive in a new group with the same name and icon (“Travel 2” if there is already a Travel), or in an existing group or none. A board whose name is taken gets a number, and the form says so.
 
-**Not in these phases:** editing a board together, copies that update by themselves, seeing who opened a link, and link previews with the board’s name (that needs a server).
+**Not in these phases:** editing a board together (see “Friends”), copies that update by themselves, seeing who opened a link, and link previews with the board’s name (that needs a server).
+
+## Christmas theme (Phase 11)
+
+A fourth theme in Settings, there all year and never switched on by itself. The other three themes don’t change.
+
+- **Colours:** berry red, snow white, pine green and gold. Home has a red header that curves into the snowy page.
+- **Artwork:** our own flat drawings (tree, sleigh, baubles, snowman), as small SVGs in the app. Nothing copied from the picture that inspired it.
+- **Playful parts:** light snowfall behind Home’s header, a string of lights as the progress bar, a bauble as the tick, and “Ho ho ho!” with falling snow when the last to-do on a board is ticked.
+- Primary buttons are red, so delete buttons are white with a dark outline and a bin icon. Colour is never the only sign.
+- Snow and twinkling stop when the page is hidden, and never start with reduced motion on.
+- It has a night version for the hidden dark look. Text passes 4.5:1 in both.
+- The artwork loads only when the theme is on. The app icon stays the same.
+
+## Friends (Phases 12 to 15)
+
+Friends, not followers: both people agree, and nothing is public. Friends make boards and groups together. My own boards stay private and stay where they are.
+
+**Friends (Phase 12)**
+
+- A profile has a name I type and a picture chosen from a drawn set. My Google name, photo and email are never shown to anyone.
+- I invite someone with a link I send myself. It works once and stops after 7 days. There is no search for people.
+- Settings gets a Friends row: invite, see and remove friends. Removing is mutual and silent.
+- A friend sees only my name and picture, until I invite them to something.
+
+**Boards together (Phase 13)**
+
+- “New board together” starts an empty board, or a copy of one of my boards (without notes, unless I include them). My original stays private.
+- **Up to 10 people, including the person who made it.** An invitation that hasn’t been answered holds a place. The security rules enforce this as well as the app. At 10, Invite says the board is full.
+- Only friends can be invited, and they join only when they accept.
+- Every member can add links, edit titles, notes and tags, and delete the links they added. The owner can also delete any link, rename or delete the board, and invite or remove people.
+- Each link shows who added it. Notes are visible to every member, and the form says so.
+- **Leaving:** their links stay and their ticks stop counting. The owner has to hand the board over or delete it before leaving.
+- Boards made together sit under “Together” on Home and can be picked on the save screen. Their to-dos count in “Waiting for you” until I have done them.
+
+**Done together (Phase 14)**
+
+- Each person ticks for themselves. Nobody can tick for someone else.
+- A link shows the pictures of those who finished it: “Sam finished this, your turn”. With more than three, it shows three and “+4”.
+- When everyone has finished a link, the last person sees a small celebration, and the others see it next time they open the board.
+- **Weekly streak:** a week (Monday to Sunday) counts when at least half the members, and never fewer than two, finish a link.
+- No points, ranking or leaderboard. What someone opened, and when, is never shown.
+- Collections have no ticks, so they have none of this.
+
+**Groups together (Phase 15)**
+
+- The same for a whole group: one invitation covers all its boards, now and later. **Up to 10 people**, counted the same way.
+- Members see every board in the group, so a private board can’t be put in it. A copy can.
+
+**Data** (all at the top level, outside `users/{uid}`)
+
+| Where | Holds | Who can read it |
+| --- | --- | --- |
+| `profiles/{uid}` | name, picture | Me and my friends |
+| `friends/{uidA_uidB}` | both account ids, since | Those two |
+| `invites/{id}` | who sent it, name, picture, expiry | Anyone signed in with the link; no listing |
+| `together/{id}` | `type` (`board` or `group`), name, icon, `ownerId`, `memberIds`, `invitedIds`, each member’s name and picture | Members and people invited |
+| `together/{id}/boards`, `/items` | As for my own, plus `addedBy` and `doneBy` (account id → time) in place of `done` and `doneAt` | Members |
+
+- Rules: `memberIds` and `invitedIds` hold 10 at most between them; people can only add or remove themselves, except the owner; in `doneBy` each person can change only their own entry.
+- What I opened and when is kept in my own account, not in the shared data.
+
+**Limits**
+
+- No phone notifications: they need a server, and the free plan has none. Friends’ activity shows when Later is opened.
+- The free plan’s daily reads are shared by everyone using the app. A shared board is read only while it is open; Home reads totals. Check the usage after Phase 13.
+- Google sign-in must be published, not in “Testing”, or friends can’t sign in.
+
+**Not in these phases:** comments, chat, public profiles, followers.
 
 ## Build phases
 
@@ -380,8 +453,18 @@ Phases 1–6 are built. Added since, outside the phases: pin to top, a weekly re
    - Check: add Hips to Mobility and tag both hip reels; the chip shows only those two; a new link titled “Hip stretch” has Hips preselected; deleting the tag keeps the links.
 9. **Share a board.** (Built.) The share sheet, the shared page and adding a copy. See “Sharing”.
    - Check: share Japan and open the link in a private tab: it shows without signing in, with no notes. Add it from another Google account into a new group; ticking a link there changes nothing on mine. Stop sharing, and the link no longer works.
-10. **Share a group.** One link for a group and its boards. See “Sharing”.
+10. **Share a group.** (Built.) One link for a group and its boards. See “Sharing”.
    - Check: share Travel, untick one board while adding, and only the others arrive.
+11. **Christmas theme.** See “Christmas theme”.
+   - Check: pick it in Settings on the iPhone; snow falls, the lights fill as links are ticked, and finishing a board says “Ho ho ho!”. With Reduce Motion on, nothing moves. The other themes look the same as before.
+12. **Friends.** Profile, invitation link and the friends list. See “Friends”.
+   - Check: a second account accepts the link and both see each other; the link doesn’t work a second time; no email or Google photo shows anywhere.
+13. **Boards together.** Invitations, adding links together, and leaving. The 10-person limit is tested against the security rules.
+   - Check: both accounts add a link and each sees the other’s; an 11th person is refused; someone not invited can’t open the board; my other boards stay private.
+14. **Done together.** Ticks for each person, the celebration and the weekly streak.
+   - Check: one account ticks a link and the other sees who finished it, with its own tick still open; when both have ticked, both get the celebration.
+15. **Groups together.** The same for a group and all its boards.
+   - Check: a board added to the group later appears for everyone in it.
 
 ## Setup and working with Claude Code
 
