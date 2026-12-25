@@ -126,7 +126,7 @@ You need Node.js 24, the [Firebase CLI](https://firebase.google.com/docs/cli) an
    npm ci
    ```
 
-3. Put your project's details in [`src/firebase.ts`](src/firebase.ts), including `HOSTING_DOMAIN` and the `firebaseapp.com` address, and your project ID in [`.firebaserc`](.firebaserc).
+3. Put your project's details in [`src/firebase.ts`](src/firebase.ts), including `HOSTING_DOMAINS` and the `firebaseapp.com` address, your project ID in [`.firebaserc`](.firebaserc), and your Hosting site names in [`firebase.json`](firebase.json).
 4. Copy `.env.example` to `.env.local` and add your Firebase web API key.
 5. Start the app:
 
@@ -145,6 +145,7 @@ Two Google Cloud settings to know about:
 
 - **Sign-in from the installed app** needs `https://<project>.web.app/__/auth/handler` in the OAuth client's **Authorized redirect URIs**. Without it, Google shows `redirect_uri_mismatch`.
 - **If you restrict the API key to websites**, allow both `https://<project>.web.app/*` and `https://<project>.firebaseapp.com/*`. Add your `localhost` address too if you want to sign in while developing.
+- **A second Hosting site** (a shorter `<name>.web.app`) needs both of the above for its own address, plus an entry in Firebase **Authentication → Settings → Authorized domains**.
 
 A Firebase web API key isn't a secret, because it ships inside the built app. The security rules are what protect the data.
 

@@ -33,7 +33,7 @@ export function authErrorMessage(err: unknown): string | null {
       return 'This domain is not authorised for sign-in. Add it in Firebase Authentication → Settings → Authorized domains.'
     case 'auth/redirect-uri-mismatch':
     case 'auth/invalid-auth-event':
-      return 'Sign-in in the installed app is not set up yet. Add https://later-af164.web.app/__/auth/handler to the OAuth client’s redirect URIs in the Google Cloud Console.'
+      return `Sign-in in the installed app is not set up yet. Add https://${window.location.hostname}/__/auth/handler to the OAuth client’s redirect URIs in the Google Cloud Console.`
     case 'auth/network-request-failed':
       return 'No connection. Check your network and try again.'
     default:

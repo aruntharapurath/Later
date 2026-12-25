@@ -188,7 +188,7 @@ Opening a link never marks it done. Later records that I opened it, and asks whe
 
 ## Desktop browser
 
-The same app runs in any desktop browser at `https://later-af164.web.app`, signed in with the same Google account and synced live with the phones.
+The same app runs in any desktop browser at `https://getlater.web.app`, signed in with the same Google account and synced live with the phones.
 
 - **Under 700 px (phones):** one column, with the floating tab bar.
 - **700 px and up (tablets):** same screens and tab bar; groups, boards and links in two or more columns; sheets open in the middle of the screen.
@@ -203,7 +203,7 @@ The same app runs in any desktop browser at `https://later-af164.web.app`, signe
 - Bookmarklet: a bookmark-bar button that opens the save page for the current tab:
 
 ```js
-javascript:window.open('https://later-af164.web.app/save?url='+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title))
+javascript:window.open('https://getlater.web.app/save?url='+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title))
 ```
 
 ## Visual style
